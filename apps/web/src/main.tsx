@@ -14,6 +14,7 @@ import {
   MonitorDown,
   MonitorOff,
   MousePointer2,
+  PanelsTopLeft,
   ScanSearch,
   Send,
   ShieldCheck,
@@ -33,10 +34,13 @@ import openAiLogo from '@lobehub/icons-static-svg/icons/openai.svg'
 import type { AnalysisMode } from '@haired/contracts'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ExtensionSetup, TabExample } from '@/components/tab-capture'
 import './styles.css'
+import './tab-capture.css'
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'rahmani@seifelmoulouk.com'
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL || 'https://github.com/rsm23/haired'
+const EXTENSION_GUIDE_URL = `${GITHUB_URL}/blob/main/docs/browser-tab-capture.md`
 const X_URL = 'https://x.com/c_madangle'
 const RELEASE_VERSION = import.meta.env.VITE_RELEASE_VERSION || 'v0.1.4'
 const RELEASE_NUMBER = RELEASE_VERSION.replace(/^v/, '')
@@ -48,7 +52,6 @@ const CHECKSUM_URL = `${RELEASE_DOWNLOAD_BASE_URL}/SHA256SUMS.txt`
 const WINDOWS_RELEASE_VERSION = 'v0.1.4'
 const WINDOWS_RELEASE_NUMBER = WINDOWS_RELEASE_VERSION.replace(/^v/, '')
 const WINDOWS_RELEASE_DOWNLOAD_BASE_URL = `${RELEASE_REPOSITORY_URL}/releases/download/${WINDOWS_RELEASE_VERSION}`
-const WINDOWS_RELEASE_PAGE_URL = `${RELEASE_REPOSITORY_URL}/releases/tag/${WINDOWS_RELEASE_VERSION}`
 const DOWNLOAD_URL = '#downloads'
 const LOGO_URL = `${import.meta.env.BASE_URL}favicon.svg`
 const WORKSPACE_IMAGE_URL = `${import.meta.env.BASE_URL}assets/haired-workspace.jpg`
@@ -204,7 +207,7 @@ const workflowSteps = [
   {
     number: '01',
     title: 'Capture the question',
-    description: 'Select a coding prompt, error, diagram, terminal output, or any useful screen region.',
+    description: 'Draw a region around code or an error, or use the Chrome and Edge extension to capture the visible part of a tab.',
     icon: ScanSearch
   },
   {
@@ -504,7 +507,7 @@ function Shell({ children, route }: { children: React.ReactNode; route: Route })
         <nav aria-label="Main navigation">
           <a href="#product">Product</a>
           <a href="#providers">Providers</a>
-          <a href="#downloads">Downloads</a>
+          <a href="#extension">Extension</a>
           <a href="#/privacy" aria-current={route === 'privacy' ? 'page' : undefined}>
             Privacy
           </a>
@@ -532,6 +535,7 @@ function Shell({ children, route }: { children: React.ReactNode; route: Route })
         <p>Free, open-source stealth pair-programming and interview AI assistant.</p>
         <div>
           <a href={RELEASE_PAGE_URL} target="_blank" rel="noreferrer">Releases</a>
+          <a href="#extension">Extension</a>
           <a href="#/privacy">Privacy</a>
           <a href="#/terms">Terms</a>
           <a href="#/help">Help</a>
@@ -579,8 +583,7 @@ function SharePreview() {
               alt="A technical workspace with a Haired answer visible above it"
               width="1586"
               height="992"
-              loading="eager"
-              fetchPriority="high"
+              loading="lazy"
             />
             <div className="selection-frame" aria-hidden="true" />
             <aside className="private-answer">
@@ -617,6 +620,7 @@ function SharePreview() {
               alt=""
               width="1586"
               height="992"
+              loading="lazy"
               aria-hidden="true"
             />
             <div className="excluded-stamp">
@@ -636,8 +640,8 @@ function SharePreview() {
       </div>
 
       <figcaption>
-        <strong>Windows 10/11:</strong> Haired requests OS-level exclusion before its windows are
-        shown. <span>macOS protection is best effort and must be verified in the live preview.</span>
+        <span><strong>Windows 10/11</strong> can exclude Haired on supported capture paths.</span>
+        <span>Browser badges and focus changes can still appear in a recording.</span>
       </figcaption>
     </figure>
   )
@@ -649,15 +653,9 @@ function ScreenshotGallery() {
   return (
     <section className="screenshots-section section-grid" aria-labelledby="screenshots-title">
       <div className="section-heading" data-reveal>
-        <span className="page-label">Built for focus</span>
-        <h2 id="screenshots-title">
-          See how it works.
-          <br />
-          <em>Inside your workflow.</em>
-        </h2>
-        <p>
-          Configure once, then capture and solve without leaving the app you're already in.
-        </p>
+        <h2 id="screenshots-title">Inside Haired</h2>
+        <p>Choose your provider, customize the overlay, set your shortcuts, and check
+          screen-sharing protection. Select a screenshot below to see the settings.</p>
       </div>
 
       <div className="screenshot-gallery" data-reveal>
@@ -667,24 +665,21 @@ function ScreenshotGallery() {
               key={shot.src}
               src={shot.src}
               alt={shot.alt}
+              aria-hidden={active !== index}
               className={active === index ? 'screenshot-active' : ''}
-              loading={index === 0 ? 'eager' : 'lazy'}
+              loading="lazy"
               width="1280"
               height="800"
             />
           ))}
-          <span className="screenshot-caption" aria-live="polite">
-            {screenshots[active]?.caption}
-          </span>
         </div>
 
-        <div className="screenshot-thumbs" role="tablist" aria-label="Screenshot gallery">
+        <div className="screenshot-thumbs" role="group" aria-label="Screenshot gallery">
           {screenshots.map((shot, index) => (
             <button
               key={shot.src}
               type="button"
-              role="tab"
-              aria-selected={active === index}
+              aria-pressed={active === index}
               aria-label={`View ${shot.caption}`}
               className={active === index ? 'thumb-active' : ''}
               onClick={() => setActive(index)}
@@ -713,18 +708,14 @@ function Home() {
         </div>
         <div className="hero-layout">
           <div className="hero-copy" data-reveal>
-            <span className="hero-kicker">
-              <ShieldCheck />
-              Stealth pair programming & interview AI assistant
-            </span>
-            <h1>
-              Get unstuck. <em>Get better.</em>
-              <span>Get closer to hired.</span>
-            </h1>
+            <a className="hero-kicker" href="#extension">
+              <PanelsTopLeft /> {RELEASE_VERSION} · Chrome and Edge tab capture
+            </a>
+            <h1>Ask about the code on your screen.</h1>
             <p>
-              Haired is a stealth pair-programming and interview AI assistant. Select a question,
-              error, code sample, or diagram on your screen, then get a direct solution, complete
-              code, or a deeper explanation from the AI provider you choose—without breaking your flow.
+              Select a region or click a browser tab. Haired shows your AI provider’s answer
+              over your workspace so you can debug a failing test or practice an interview
+              problem without switching apps.
             </p>
 
             <div className="hero-actions">
@@ -734,48 +725,37 @@ function Home() {
                   Download Haired
                 </a>
               </Button>
-              <a className="text-link" href="#product">
-                See everything Haired can do
+              <a className="text-link" href="#extension">
+                Set up tab capture
                 <ArrowRight />
               </a>
             </div>
 
             <p className="hero-note">
-              Free and open source. No account, no hosted proxy, no usage credits.
-            </p>
-
-            <p className="hero-caveat">
-              <strong>Screen-sharing privacy:</strong> Windows 10/11 can request OS-level exclusion
-              on supported capture paths.
-              <span>
-                <strong>macOS:</strong> best effort—always check the live share preview.
-              </span>
-              <span>
-                <strong>Responsible use:</strong> use Haired in assessments only when AI assistance
-                is permitted, and disclose it when required.
-              </span>
+              Free and open source for macOS and Windows. No Haired account required.
             </p>
           </div>
-
-          <SharePreview />
+          <TabExample />
         </div>
       </section>
 
       <ProviderMarquee />
+      <ExtensionSetup guideUrl={EXTENSION_GUIDE_URL} />
 
       <section className="trust-rail" aria-label="Screen-sharing privacy boundary">
         <div>
           <Braces />
           <strong>Stealth pair programming for interview prep</strong>
-          <span>Practice algorithms, debugging, system design, code review, and technical explanations without leaving your workflow.</span>
+          <span>Use AI in assessments only when permitted. Disclose assistance when required.</span>
         </div>
         <div>
           <MonitorOff />
           <strong>Privacy controls for authorized screen sharing</strong>
-          <span>Haired requests capture exclusion on supported Windows sharing paths; always verify the live preview.</span>
+          <span>Windows can exclude Haired on supported paths. macOS protection is best effort. Always check the live preview.</span>
         </div>
       </section>
 
+      <SharePreview />
       <StatsBand />
 
       <section className="capabilities-section section-grid" aria-labelledby="capabilities-title">
@@ -898,7 +878,7 @@ function Home() {
           <div className="interview-copy">
             <span className="interview-kicker">
               <Sparkles />
-              New in v0.1.2
+              Interview Mode
             </span>
             <h3>
               Reason. Code.
@@ -995,7 +975,8 @@ function Home() {
           <p>
             Use an authenticated Codex or Claude CLI, automatically detect downloaded LM Studio
             and Ollama models, or bring an OpenAI, Anthropic, Gemini, Mistral, or compatible API
-            key. Choose the model and reasoning level that fit the question.
+            key. On macOS, Haired finds common CLI installs even when launched from Finder.
+            Look for “In use” to confirm the selected provider is ready.
           </p>
         </div>
 
@@ -1092,8 +1073,8 @@ function Home() {
             </h2>
           </div>
           <p>
-            An unsigned Windows 10/11 x64 preview plus Apple Developer signed and notarized packages for Apple silicon
-            and Intel Macs. Every button points directly to its GitHub-hosted release asset.
+            All three downloads include Haired Tab Capture for Chrome and Edge.
+            Install Haired first, then load the extension from Settings → Shortcuts.
           </p>
         </div>
 
@@ -1126,10 +1107,9 @@ function Home() {
           <div className="preview-notice">
             <ShieldCheck aria-hidden="true" />
             <p>
-              <strong>macOS {RELEASE_VERSION} is signed and notarized by Apple.</strong> Both Mac
-              apps and disk images carry a Developer ID signature and a stapled notarization
-              ticket. You can also verify the published SHA-256 checksum before opening one.
-              {' '}Windows {WINDOWS_RELEASE_VERSION} is an unsigned preview.
+              Both Mac apps and disk images are signed with Developer ID and notarized by Apple.
+              {' '}<strong>Windows {WINDOWS_RELEASE_VERSION} is an unsigned preview.</strong> Windows may
+              show an unknown publisher warning. Verify the SHA-256 checksum before installing.
             </p>
           </div>
           <div className="release-links">
@@ -1139,9 +1119,7 @@ function Home() {
             <a href={CHECKSUM_URL} target="_blank" rel="noreferrer">
               Checksums <ExternalLink />
             </a>
-            <a href={WINDOWS_RELEASE_PAGE_URL} target="_blank" rel="noreferrer">
-              Windows release <ExternalLink />
-            </a>
+            <a href="#extension">Set up the included extension <ArrowRight /></a>
           </div>
         </div>
       </section>
@@ -1183,16 +1161,33 @@ function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
             directly from the desktop app to your configured endpoint; Haired does not operate an
             AI proxy or receive your provider key.
           </p>
+          <h2>Chrome and Edge tab capture</h2>
+          <p>
+            The optional <a href="#extension">Haired Tab Capture extension</a> requests access
+            across sites so you can select a tab on a different website. It has no content scripts.
+            After you start a selection, activating a tab or refocusing the browser can send the
+            visible page as a PNG and its title to Haired at <code>127.0.0.1:43187</code>.
+            The app uses the image and your default instruction for the answer. A remote
+            provider receives that content, including when accessed through a CLI.
+          </p>
+          <h2>Pairing and removal</h2>
+          <p>
+            The app encrypts the pairing code with OS storage. The extension saves a copy in
+            local browser storage. Keep it private. Choose Disconnect in extension options to
+            remove the saved code and optional site access for that profile. This leaves desktop
+            history and other paired profiles intact. See the <a href={EXTENSION_GUIDE_URL}>permission guide</a>.
+          </p>
           <h2>Local storage</h2>
           <p>
             BYOK secrets and history encryption keys use operating-system secure storage.
-            Successful screenshots, prompts, and answers are stored only in the encrypted local
-            history database. Capture crops remain in memory during a request.
+            Haired encrypts saved screenshots, prompts, and answers in local history. You can
+            delete individual answers or clear History. Your provider has its own data retention policy.
           </p>
           <h2>Capture protection</h2>
           <p>
-            Protected overlays are excluded from supported Windows capture paths. Protection on
-            macOS is best effort and must be checked in the active meeting share preview.
+            Haired requests capture exclusion on supported Windows paths. Protection on macOS is
+            best effort. Browser badges and focus changes can still appear in recordings.
+            Always check your live share preview.
           </p>
         </>
       ) : (
@@ -1207,9 +1202,12 @@ function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
             Capture exclusion depends on operating-system and meeting-app behavior and is not DRM.
             Verify sensitive sharing workflows before relying on it.
           </p>
+          <h2>Before capturing</h2>
+          <p>Only capture and send content you have permission to share with your chosen provider.
+            Follow any interview, assessment, or workplace rules on AI assistance.</p>
           <h2>Your credentials</h2>
           <p>
-            Keep CLI accounts and API keys secure. Remove a saved key from Providers when it should
+            Keep your pairing code, CLI accounts and API keys secure. Remove a saved key from Providers when it should
             no longer be usable on that computer.
           </p>
         </>
@@ -1223,29 +1221,48 @@ function Help() {
     <main className="text-page section-grid" id="download">
       <span className="page-label">Help</span>
       <h1>Set up Haired</h1>
-      <h2>1. Install and sign in to a CLI</h2>
+      <p><a href="#downloads">Download Haired</a> for macOS or the unsigned Windows x64 preview.
+        Choose one of the following provider options in Settings → AI providers.</p>
+      <h2>Sign in to a CLI</h2>
       <p>
         For Codex, install the Codex CLI and run <code>codex login</code>. For Claude Code, run{' '}
         <code>claude auth login</code>. Open Haired → AI providers, activate the matching CLI,
-        refresh status, and choose “Use this provider.”
+        refresh status, and choose “Use provider.” If you launched from Finder, Haired checks
+        common CLI installation folders. You can also enter the full executable path.
+        “Selected” means the provider is unavailable. “In use” means it is ready.
       </p>
-      <h2>2. Or run a downloaded model locally</h2>
+      <h2>Run a model locally</h2>
       <p>
         Start the LM Studio local server or Ollama, then activate that runtime in Haired. Haired
         detects the models currently available from the server; choose a vision-capable model and
         select “Use provider.” Use Refresh or “Detect models” after downloading or removing a
         model.
       </p>
-      <h2>3. Or bring an API key</h2>
+      <h2>Bring an API key</h2>
       <p>
         Activate OpenAI, Anthropic, Gemini, Mistral, or the OpenAI-compatible provider. Set its
         endpoint and model, paste the key, save it, then select the provider. The raw key is not
         displayed again.
       </p>
-      <h2>4. Capture</h2>
+      <h2>Capture a screen region</h2>
       <p>
-        Use the Select & answer or Select & ask shortcut. If a provider refuses the request, check
+        Press <code>Cmd/Ctrl+Shift+Space</code> for Select &amp; answer or
+        {' '}<code>Cmd/Ctrl+Shift+Enter</code> for Select &amp; ask. If a provider refuses the request, check
         its account limits, key permissions, model access, and endpoint.
+      </p>
+      <h2>Capture a Chrome or Edge tab</h2>
+      <p>
+        <a href="#extension">Pair the bundled extension</a>, then choose Select tab in Shortcuts
+        or press <code>Cmd+Option+Shift+T</code> on macOS or <code>Ctrl+Alt+Shift+T</code> on Windows.
+        There is no desktop prompt. When the extension shows TAB, click the desired web tab
+        within 30 seconds. Press Esc before refocusing the browser to cancel.
+      </p>
+      <h2>Why didn’t my tab capture work?</h2>
+      <p>
+        Check for Extension connected in Shortcuts. Keep Haired running and allow time for
+        reconnection. If you see the “!” badge, check site access and retry on an HTTP or HTTPS
+        page. Keep the tab active until capture finishes. Browser settings and local files
+        are unsupported. See <a href={EXTENSION_GUIDE_URL}>pairing, updates and troubleshooting</a>.
       </p>
       <h2>Support</h2>
       <p>
@@ -1273,6 +1290,7 @@ function App() {
       })
     }
 
+    if (window.location.hash) handleHashChange()
     window.addEventListener('hashchange', handleHashChange)
     return () => window.removeEventListener('hashchange', handleHashChange)
   }, [])

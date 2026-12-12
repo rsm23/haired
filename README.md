@@ -3,7 +3,9 @@
 A free, open-source **stealth pair-programming and interview AI assistant** for macOS and Windows.
 
 <p align="center">
-  <img src="apps/web/public/assets/haired-workspace.jpg" alt="Haired answer overlay on a technical workspace" width="100%" />
+  <a href="https://haired.seifelmoulouk.com/">
+    <img src="apps/web/public/assets/haired-tab-preview.jpg" alt="Haired tab capture demo with an answer explaining a failing JavaScript sort test" width="100%" />
+  </a>
 </p>
 
 <p align="center">
