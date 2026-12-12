@@ -1,74 +1,113 @@
-# Browser tab capture
+# Capture a Chrome or Edge tab
 
-Haired captures the visible viewport of a selected Chrome or Edge web tab. It does not capture the tab strip, address bar, or other windows. It uses the same AI provider, instruction, mode, history, and protected answer overlay as region capture.
+Use **Select tab & answer** to send one screenshot of the visible web page to
+your chosen AI provider. The tab strip, address bar, other windows, and content
+outside the viewport are excluded. For just a few lines or a custom question,
+use **Select & ask** to draw a region instead. Region capture works without
+the extension.
 
-## One-time setup
+## Install and pair once
 
-Use a desktop build containing browser tab capture. These changes are documented
-in [v0.1.4](releases/v0.1.4.md); the previously published
-v0.1.3 packages do not establish availability of this feature.
+[Download Haired v0.1.4](https://haired.seifelmoulouk.com/#downloads) for
+Apple silicon, Intel Mac, or Windows 10/11 x64 (unsigned preview). All three
+include **Haired Tab Capture 0.1.0**. Use Chrome 120+ or a compatible Edge
+version on the same computer. There is no separate Chrome Web Store install.
 
-1. Install the updated Haired app and open **Settings → Shortcuts**.
-2. Click **Open extension folder**.
-3. Open `chrome://extensions` (or `edge://extensions`), enable Developer mode, and click **Load unpacked**. Select that folder.
-4. In Haired, click **Copy pairing code**. Open the Haired extension’s options, paste the code, and click **Connect and enable tab capture**.
-5. Review the browser permission prompt. The extension needs access to capture web tabs because the next tab you select can be on any website. It contains no content scripts and does not modify page contents.
+### 1. Find the extension in Haired
 
-The extension uses an authenticated connection to `127.0.0.1:43187`. The app stores its pairing secret encrypted with operating-system storage. Screenshots are accepted only during a selection you arm, expire after 30 seconds, and go through Haired’s normal answer/history flow. The extension keeps the pairing code in browser extension storage. Disconnecting in extension options removes the code and optional capture permission.
+Keep Haired running. In **Settings → AI providers**, choose a provider that
+accepts images and check for **In use**. Open **Shortcuts**, scroll below
+**Global actions** to **Browser tab capture**, then click **Open extension folder**.
 
-The companion uses Manifest V3 and requires Chrome 120 or newer, or a compatible
-Edge version. It is installed manually as an unpacked extension. For a checkout,
-load `apps/desktop/browser-extension`; packaged apps include the same folder as
-an application resource. There is no separate extension build step.
+![Browser tab capture panel before pairing, with Open extension folder and Copy pairing code](../apps/web/public/assets/haired-tab-setup.png)
 
-### Permissions and data flow
+### 2. Load it in your browser
+
+Type the address for your browser into the address bar and press Enter.
+
+| Browser | Address |
+|---|---|
+| Chrome | `chrome://extensions` |
+| Edge | `edge://extensions` |
+
+Enable **Developer mode**, choose **Load unpacked**, and select the opened
+`browser-extension` folder containing `manifest.json`. Keep the folder in place.
+For development, [load the folder in your checkout](../apps/desktop/browser-extension/).
+
+### 3. Connect the two
+
+In Haired, click **Copy pairing code**. In the browser's Extensions menu, click
+**Haired Tab Capture** to open its options. Paste the code into **Pairing code**,
+choose **Connect and enable tab capture**, and review the [requested permissions](#permissions-and-data-flow).
+
+![Extension options showing the empty pairing field and connect and disconnect buttons](../apps/web/public/assets/haired-tab-options.png)
+
+After granting access, wait for **Extension connected** in Haired. The
+**Select tab** button becomes available. Pin the extension to see its badge.
+
+## Try a capture
+
+Open a non-sensitive HTTP or HTTPS page and scroll the material you want to
+share into view. Check the entire visible area before starting.
+
+| Platform | Default **Select tab & answer** shortcut |
+|---|---|
+| macOS | `Cmd+Option+Shift+T` |
+| Windows | `Ctrl+Alt+Shift+T` |
+
+1. Press the shortcut or click **Select tab** in Haired. There is no visible
+   desktop prompt. The pinned extension shows a temporary `TAB` badge.
+2. Within **30 seconds**, click your current tab or another tab. Keep it active
+   until the screenshot finishes. While a request is pending, the toolbar
+   button can also capture the active tab.
+3. Read the answer in the overlay. Haired uses the default instruction, Fast
+   or Deep mode, and Interview Mode settings from **Appearance**. A completed
+   answer and its screenshot are saved to encrypted local history.
+
+**To cancel, press Esc before returning focus to the browser.** Haired briefly
+takes focus so selecting the already active tab works. Simply bringing a paired
+browser window back into focus can trigger capture. A new tab shortcut replaces
+the pending request, region capture cancels it, and unused requests expire silently.
+
+## Permissions and data flow
 
 | Permission | Purpose |
 |---|---|
-| `storage` | Keep the pairing code in local extension storage. |
-| `alarms` | Retry the local app connection. |
-| `tabs` | Identify the selected tab and check that it stays active during capture. |
-| `http://127.0.0.1:43187/*` | Communicate with the Haired app on the same computer. |
-| Optional `<all_urls>` | Allow viewport capture after pairing, including when you select a different website. |
+| `storage` | Store the pairing code locally in this browser profile. |
+| `alarms` | Retry the connection to Haired. |
+| `tabs` | Check the URL and title and confirm the same tab is active before and after capture. |
+| `http://127.0.0.1:43187/*` | Communicate with the desktop app on this computer. |
+| Optional `<all_urls>` | Allow viewport capture across sites because the tab you choose can belong to a different site. Required for tab capture. |
 
-The extension sends the PNG screenshot and tab title to the local app. Haired
-passes the image into its existing provider and encrypted-history workflow;
-using a remote provider sends the captured content to that provider. Treat the
-pairing code as a credential and do not include it in screenshots or bug reports.
+The extension has no content scripts. It sends a PNG and tab title over the
+authenticated loopback connection. Haired uses the image and your instruction
+for the answer. The current desktop handler ignores the title. A remote model
+receives the submitted content even when you launch it through a local CLI.
+Choose a local vision model on a local endpoint if the image must stay on the
+computer. Only capture material you have permission to share.
 
-## Capture
+The desktop pairing code is encrypted with OS storage. **Copy pairing code**
+copies the existing credential to the clipboard. Keep it out of screenshots,
+logs, and support messages. **Disconnect** removes the code and optional site
+access for that profile. It leaves the desktop code, other paired profiles,
+and saved answers intact. Manage past captures separately in **History**.
 
-Press **Cmd+Option+Shift+T** on macOS (**Ctrl+Alt+Shift+T** on Windows), then click your current browser tab or another tab within 30 seconds. Haired renders no selection prompt. A transparent, shadowless focus window lets the extension detect your click back into the browser even for an already selected tab. You can customize the shortcut in Settings.
-
-Press Escape before clicking the browser to cancel. Selection expires silently after 30 seconds. Pressing the shortcut again replaces the pending selection. Starting region capture also cancels pending tab capture. Unsupported browser-internal pages and captures that change tabs mid-screenshot are rejected.
-
-You can also click **Select tab** in Haired’s Shortcuts settings. While a
-selection is pending, the extension badge displays `TAB`; clicking the extension
-toolbar button captures the active tab. Without a pending selection, the toolbar
-button opens the extension options. A `!` badge indicates a failed capture.
+Screen-share protection depends on the OS and recording path. On macOS it is
+best effort. Browser badges and focus changes may be visible. Check the live
+share preview with a second participant before relying on protection.
 
 ## Troubleshooting
 
-- **Extension not connected:** keep Haired running, enable the extension, and
-  copy a fresh pairing code from Settings → Shortcuts into its options. Allow
-  time for the extension to reconnect and for Settings to refresh its status.
-- **Permission denied:** open the extension options and choose **Connect and
-  enable tab capture** again, then accept the capture permission prompt.
-- **No answer after selection:** use a regular `http://` or `https://` web page,
-  click the tab within 30 seconds, and keep it active until capture finishes.
-  Browser settings pages, extension pages, and local files are unsupported.
-- **Shortcut unavailable:** change the binding in Haired’s Shortcuts settings
-  if another app or the operating system has reserved it. Existing custom region
-  shortcuts are preserved when the new tab shortcut is added.
-- **Local bridge error:** check the error in Settings → Shortcuts. The bridge
-  requires loopback port `43187` to be available; close a duplicate Haired
-  instance or resolve a port conflict, then restart Haired.
-- **Disconnect:** choose **Disconnect** in the extension options to remove the
-  saved pairing code and optional capture permission. Remove the unpacked
-  extension from the browser’s Extensions page if you no longer need it.
+| Symptom | What to check |
+|---|---|
+| Extension not connected | Keep Haired open and check that the extension is enabled in the right profile. Allow a reconnect cycle (about 30 seconds), then copy the code from the running app and retry pairing. |
+| Permission denied | Reopen options, choose **Connect and enable tab capture**, and review the site-access prompt. If your browser policy prevents this, use region capture. |
+| No prompt or no answer | Look for `TAB`, try **Select tab** in Shortcuts, and confirm the provider is **In use** and supports images. Rebind a reserved shortcut in **Global actions**. |
+| Capture fails or a `!` appears | Try an ordinary HTTP(S) page. Browser settings, extension pages, and local files are unsupported. Avoid switching tabs during capture. For a very large viewport, reduce the window size and retry. |
+| Local bridge error | Check the error in Shortcuts. A second Haired instance or another process may be using loopback port `43187`. Resolve the conflict and restart Haired. |
+| Extension missing after updating or moving Haired | Open the folder from the updated app. Reload the extension if the path is unchanged. If it moved, remove the old entry, load the new folder, and pair again. |
 
-## Visibility and verification
-
-Haired’s answer window requests the same OS capture protection as existing region capture. Arming selection briefly moves focus away from the browser without rendering a prompt. This does not suppress browser focus events or promise invisibility. macOS protection remains best effort, and the extension badge/ordinary browser UI can appear in recordings. Verify the exact recording or sharing path separately.
-
-The app and bridge are tested automatically with synthetic images. A browser installation and an actual tab-selection capture are separate runtime checks; passing bridge tests alone does not verify the installed extension.
+To uninstall, **Disconnect** in extension options and remove **Haired Tab Capture**
+from the browser's Extensions page. For development checks, see the
+[extension README](../apps/desktop/browser-extension/) and
+[browser test matrix](release-gates.md#browser-tab-capture-gates).

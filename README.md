@@ -8,23 +8,25 @@ A free, open-source **stealth pair-programming and interview AI assistant** for 
 
 <p align="center">
   <a href="https://haired.seifelmoulouk.com/#downloads">Download</a> ·
-  <a href="https://rsm23.github.io/haired/">Website</a> ·
+  <a href="https://haired.seifelmoulouk.com/">Website</a> ·
+  <a href="docs/browser-tab-capture.md">Chrome &amp; Edge setup</a> ·
   <a href="#features">Features</a> ·
   <a href="#providers">Providers</a>
 </p>
 
 ## What is Haired?
 
-Haired sits quietly on your desktop until you need it. Select any permitted
-screen region or browser tab and get a streamed coding answer in an always-on-top overlay—no
-context switching, no browser tab, no account required.
+Select a screen region or the visible part of a Chrome or Edge tab. Haired
+streams an answer from your chosen AI provider into an always-on-top desktop
+overlay. You can ask follow-ups, copy code, or export the answer as Markdown.
+No Haired account is required.
 
 - **Stealth pair programming** — ask about code, errors, tests, or diagrams without leaving your editor.
 - **Interview Mode** — structured reasoning, plan, complete code, trade-offs, edge cases, complexity, and validation.
 - **Fast / Deep reasoning** — concise fixes or thorough step-by-step analysis.
 - **Browser tab capture** — pair the Chrome/Edge companion extension, press a shortcut, then click a tab to answer its visible page viewport.
 - **Your models, your keys** — local LM Studio / Ollama, an existing Codex or Claude CLI login, or your own provider API key.
-- **Encrypted local history** — screenshots, prompts, and answers stay encrypted on your machine.
+- **Encrypted local history** — Haired encrypts saved screenshots, prompts, and answers on your computer. Remote providers receive the content you submit.
 - **Screen-share aware** — on supported Windows capture paths, Haired asks the OS to exclude its windows from Microsoft Teams, Zoom, and Google Meet shares.
 
 > [!IMPORTANT]
@@ -36,20 +38,30 @@ context switching, no browser tab, no account required.
 
 ### Capture a browser tab
 
-The companion extension captures the visible page viewport in Chrome or Edge,
-without the address bar, tab strip, or other windows. Press
-`Cmd+Option+Shift+T` on macOS or `Ctrl+Alt+Shift+T` on Windows, then click your
-current tab or another tab within 30 seconds. Haired uses your selected provider,
-default instruction, and answer mode, including Interview Mode.
+[Haired v0.1.4](docs/releases/v0.1.4.md) includes **Haired Tab Capture**
+for Chrome 120+ and compatible Edge versions in both signed Mac downloads
+and the unsigned Windows x64 preview. The extension is optional. There is
+no separate store install.
 
-Open **Settings → Shortcuts → Open extension folder**, load that folder as an
-unpacked extension, then copy the pairing code into the extension options.
-See the [browser tab capture guide](docs/browser-tab-capture.md) for setup,
-permissions, cancellation, and troubleshooting, or the
-[extension source](apps/desktop/browser-extension/).
+1. Open **Settings → Shortcuts → Browser tab capture → Open extension folder**.
+2. Visit `chrome://extensions` or `edge://extensions`, enable **Developer mode**
+   and choose **Load unpacked**. Select the folder containing `manifest.json`.
+3. In Haired, choose **Copy pairing code**. Click the extension icon, paste the
+   code, select **Connect and enable tab capture**, and review the permission
+   prompt. Check for **Extension connected** in Haired.
+4. With a permitted web page ready, press **Cmd+Option+Shift+T** on Mac or
+   **Ctrl+Alt+Shift+T** on Windows. Click the current tab or another tab within
+   30 seconds. Press **Esc** before refocusing the browser to cancel.
 
-Tab capture is included in the signed macOS v0.1.4 installers. See the
-[v0.1.4 release notes](docs/releases/v0.1.4.md) for these additions.
+![Browser tab capture controls in Settings → Shortcuts](apps/web/public/assets/haired-tab-setup.png)
+
+Only the visible page is captured. The address bar, tab strip, other windows,
+and content below the fold are excluded. Tab capture uses your default
+instruction and answer settings, including Interview Mode.
+
+[Illustrated setup and troubleshooting](docs/browser-tab-capture.md) ·
+[Extension source and development](apps/desktop/browser-extension/) ·
+[Website walkthrough](https://haired.seifelmoulouk.com/#extension)
 
 ### Connect your own providers
 
@@ -61,7 +73,7 @@ No Haired account, no hosted proxy, no usage credits. Pick the model you already
 
 ### Customize the overlay
 
-Themes, opacity, fonts, shortcuts, magnifier, and launch-at-login—tune the overlay so it fits your workflow.
+Adjust the theme, opacity, answer style, magnifier, and launch-at-login settings.
 
 <p align="center">
   <img src="apps/web/public/assets/haired-appearance.jpg" alt="Haired appearance and behavior settings" width="90%" />
@@ -110,8 +122,7 @@ precedence. If a selected provider is unavailable, Settings labels it
 3. **Select a screen region** with `Cmd/Ctrl+Shift+Space` (answer) or `Cmd/Ctrl+Shift+Enter` (ask).
 4. **Read the answer** in the overlay, copy code, ask follow-ups, or save it to encrypted history.
 
-For tab capture with a build containing the new feature, follow the
-[extension setup guide](docs/browser-tab-capture.md) and use **Select tab & answer**.
+For a full browser viewport, [pair the extension](docs/browser-tab-capture.md) once and use **Select tab & answer**.
 
 | Action | Default shortcut |
 |---|---|
@@ -139,6 +150,13 @@ Use Node.js 22.12 or newer and pnpm 11.10.0.
 pnpm install --frozen-lockfile
 pnpm dev
 ```
+
+| Area | Source |
+|---|---|
+| Electron desktop app | [Main process](apps/desktop/src/main/) and [renderer](apps/desktop/src/renderer/src/) |
+| Chrome and Edge | [Unpacked MV3 extension](apps/desktop/browser-extension/) and [desktop bridge](apps/desktop/src/main/browser-tab-bridge.ts) |
+| Settings and shared types | [Contracts](packages/contracts/src/) |
+| Public site | [React app](apps/web/src/) and [screenshots](apps/web/public/assets/) |
 
 Run `pnpm check` for lint, TypeScript checks, tests, and builds. Use
 `pnpm dev:web` for the website and `pnpm --filter @haired/desktop dist` to
