@@ -37,21 +37,34 @@ export function resolveAntigravityExecutable(
   const resolved = resolveCliExecutable(binary, environment)
   if (resolved.includes('/') || resolved.includes('\\')) return resolved
   const normalized = binary.toLowerCase()
+  if (platform === 'win32' && !/\.(exe|cmd|bat)$/i.test(binary)) {
+    for (const directory of (environment.PATH ?? '').split(path.delimiter).filter(Boolean)) {
+      for (const extension of ['.exe', '.cmd']) {
+        const candidate = path.join(directory, `${binary}${extension}`)
+        try {
+          accessSync(candidate, constants.X_OK)
+          return candidate
+        } catch {
+          // Try the next PATH candidate.
+        }
+      }
+    }
+  }
   if (normalized !== 'agy' && normalized !== 'agy.exe') return resolved
 
   const candidates =
     platform === 'win32'
       ? [
           environment.LOCALAPPDATA
-            ? path.win32.join(environment.LOCALAPPDATA, 'agy', 'bin', 'agy.exe')
+            ? path.join(environment.LOCALAPPDATA, 'agy', 'bin', 'agy.exe')
             : '',
-          path.win32.join(home, 'AppData', 'Local', 'agy', 'bin', 'agy.exe'),
-          path.win32.join(home, '.local', 'bin', 'agy.exe'),
-          path.win32.join(home, '.local', 'bin', 'agy.cmd')
+          path.join(home, 'AppData', 'Local', 'agy', 'bin', 'agy.exe'),
+          path.join(home, '.local', 'bin', 'agy.exe'),
+          path.join(home, '.local', 'bin', 'agy.cmd')
         ]
       : [
-          path.posix.join(home, '.local', 'bin', 'agy'),
-          path.posix.join(home, '.antigravity', 'bin', 'agy'),
+          path.join(home, '.local', 'bin', 'agy'),
+          path.join(home, '.antigravity', 'bin', 'agy'),
           '/opt/homebrew/bin/agy',
           '/usr/local/bin/agy'
         ]

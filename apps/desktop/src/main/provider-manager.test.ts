@@ -45,6 +45,9 @@ describe('provider manager', () => {
     const settings = appSettingsSchema.parse({
       providers: {
         selected: 'openai',
+        codex: { enabled: false, binaryPath: '/nonexistent/codex', model: '' },
+        claude: { enabled: false, binaryPath: '/nonexistent/claude', model: 'sonnet' },
+        antigravity: { enabled: false, binaryPath: '/nonexistent/agy', model: '' },
         openai: {
           enabled: true,
           baseUrl: 'https://api.openai.com/v1',
@@ -132,6 +135,9 @@ describe('provider manager', () => {
   it('refreshes LM Studio and Ollama model options from their downloaded models', async () => {
     const settings = appSettingsSchema.parse({
       providers: {
+        codex: { enabled: false, binaryPath: '/nonexistent/codex', model: '' },
+        claude: { enabled: false, binaryPath: '/nonexistent/claude', model: 'sonnet' },
+        antigravity: { enabled: false, binaryPath: '/nonexistent/agy', model: '' },
         'lm-studio': {
           enabled: true,
           baseUrl: 'http://127.0.0.1:1234/v1',

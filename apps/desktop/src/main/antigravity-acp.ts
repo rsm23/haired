@@ -309,11 +309,16 @@ export class AntigravityAcpClient {
         ? { disableCustomizations: options.disableCustomizations }
         : {})
     })
-    this.child = spawn(executable, args, {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-      env
-    })
+    const useCmdWrapper = process.platform === 'win32' && /\.(cmd|bat)$/i.test(executable)
+    this.child = spawn(
+      useCmdWrapper ? (env.ComSpec || 'cmd.exe') : executable,
+      useCmdWrapper ? ['/d', '/s', '/c', executable, ...args] : args,
+      {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true,
+        env
+      }
+    )
 
     readline.createInterface({ input: this.child.stdout }).on('line', (line) => {
       let message: AntigravityRpcMessage

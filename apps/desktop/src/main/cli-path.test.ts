@@ -33,12 +33,21 @@ describe('Finder-launched CLI providers', () => {
       mkdirSync(localBin, { recursive: true })
       writeFileSync(executable, '#!/bin/sh\nexit 0\n')
       chmodSync(executable, 0o700)
-      expect(resolveAntigravityExecutable('agy', { PATH: '/usr/bin' }, 'darwin', home)).toBe(
-        executable
-      )
+      expect(
+        resolveAntigravityExecutable('agy', { PATH: '/usr/bin' }, 'darwin', home)
+      ).toBe(executable)
       expect(resolveAntigravityExecutable('/custom/agy', { PATH: '/usr/bin' }, 'darwin', home)).toBe(
         '/custom/agy'
       )
+
+      const winBin = path.join(home, 'AppData', 'Local', 'agy', 'bin')
+      const winExe = path.join(winBin, 'agy.exe')
+      mkdirSync(winBin, { recursive: true })
+      writeFileSync(winExe, 'MZ')
+      chmodSync(winExe, 0o700)
+      expect(
+        resolveAntigravityExecutable('agy', { PATH: '' }, 'win32', home)
+      ).toBe(winExe)
     } finally {
       rmSync(home, { recursive: true, force: true })
     }

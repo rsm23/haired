@@ -33,6 +33,13 @@ class MemorySecrets {
 }
 
 async function createMockAgyBinary(directory: string, scriptBody: string): Promise<string> {
+  if (process.platform === 'win32') {
+    const scriptPath = path.join(directory, 'mock-agy.cjs')
+    const wrapperPath = path.join(directory, 'mock-agy.cmd')
+    await writeFile(scriptPath, `${scriptBody}\n`)
+    await writeFile(wrapperPath, `@echo off\r\n"${process.execPath}" "${scriptPath}" %*\r\n`)
+    return wrapperPath
+  }
   const executable = path.join(directory, 'mock-agy')
   await writeFile(executable, `#!/usr/bin/env node\n${scriptBody}\n`, { mode: 0o700 })
   await chmod(executable, 0o700)
