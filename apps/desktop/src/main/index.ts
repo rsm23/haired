@@ -832,6 +832,44 @@ function registerIpc(): void {
     await providerManager.clearApiKey(provider)
     return providerManager.statuses()
   })
+  handle('providers:antigravity-install', async () => {
+    const finishBusy = markBusy()
+    try {
+      return await providerManager.installAntigravity()
+    } finally {
+      finishBusy()
+    }
+  })
+  handle('providers:antigravity-update', async () => {
+    const finishBusy = markBusy()
+    try {
+      return await providerManager.updateAntigravity()
+    } finally {
+      finishBusy()
+    }
+  })
+  handle('providers:antigravity-sign-in', async () => {
+    const finishBusy = markBusy()
+    try {
+      return await providerManager.signInAntigravity()
+    } finally {
+      finishBusy()
+    }
+  })
+  handle('providers:antigravity-sign-out', async () => {
+    const finishBusy = markBusy()
+    try {
+      return await providerManager.signOutAntigravity()
+    } finally {
+      finishBusy()
+    }
+  })
+  handle('providers:antigravity-add-profile', (_event, label) =>
+    providerManager.addAntigravityProfile(label)
+  )
+  handle('providers:antigravity-remove-profile', (_event, profileId) =>
+    providerManager.removeAntigravityProfile(profileId)
+  )
   handle('capture:complete', (_event, input) => completeSelection(input))
   handle('capture:cancel', () => closeCaptureSession())
   handle('capture:start', (_event, mode) => startCapture(mode === 'ask' ? 'ask' : 'instant'))
@@ -1029,7 +1067,8 @@ app.whenReady().then(async () => {
   )
   providerManager = new ProviderManager(
     settingsStore,
-    new ProtectedFile(path.join(userData, 'provider-secrets.bin'))
+    new ProtectedFile(path.join(userData, 'provider-secrets.bin')),
+    path.join(userData, 'providers')
   )
   await historyVault.initialize()
   try {

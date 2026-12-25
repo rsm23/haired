@@ -744,3 +744,75 @@ liveClaude.each([
   },
   180_000
 )
+
+const liveAntigravity = process.env.HAIRED_LIVE_ANTIGRAVITY === '1' ? it : it.skip
+
+liveAntigravity(
+  'runs a real screenshot turn through Antigravity ACP',
+  async () => {
+    const { deflateSync } = await import('node:zlib')
+    const crcTable = new Uint32Array(256)
+    for (let n = 0; n < 256; n += 1) {
+      let c = n
+      for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+      crcTable[n] = c >>> 0
+    }
+    const crc = (buffer: Buffer) => {
+      let c = 0xffffffff
+      for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff]! ^ (c >>> 8)
+      return (c ^ 0xffffffff) >>> 0
+    }
+    const chunk = (type: string, data: Buffer) => {
+      const length = Buffer.alloc(4)
+      length.writeUInt32BE(data.length, 0)
+      const tag = Buffer.from(type)
+      const checksum = Buffer.alloc(4)
+      checksum.writeUInt32BE(crc(Buffer.concat([tag, data])), 0)
+      return Buffer.concat([length, tag, data, checksum])
+    }
+    const png1x1 = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      chunk('IHDR', Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0])),
+      chunk('IDAT', deflateSync(Buffer.from([0, 255, 0, 0]))),
+      chunk('IEND', Buffer.alloc(0))
+    ])
+
+    const settings = appSettingsSchema.parse({
+      providers: {
+        selected: 'antigravity',
+        antigravity: {
+          enabled: true,
+          binaryPath: 'agy',
+          model: 'gemini-4-carbon',
+          reasoningEffort: 'low',
+          accountMode: 'system',
+          profileId: 'default'
+        }
+      }
+    })
+    const { manager } = managerFor(settings)
+    const status = (await manager.statuses()).find((item) => item.id === 'antigravity')
+    expect(status).toMatchObject({ installed: true, authenticated: true, ready: true })
+    expect(status?.models.length).toBeGreaterThan(0)
+
+    const events: StreamEvent[] = []
+    await manager.analyze({
+      image: png1x1,
+      metadata: {
+        requestId: crypto.randomUUID(),
+        mode: 'fast',
+        prompt: 'Reply with exactly HAIRED_ANTIGRAVITY_LIVE_OK',
+        conversation: []
+      },
+      signal: new AbortController().signal,
+      onEvent: (event) => events.push(event)
+    })
+    const answer = events
+      .filter((event): event is Extract<StreamEvent, { type: 'delta' }> => event.type === 'delta')
+      .map((event) => event.text)
+      .join('')
+    expect(answer.trim()).toBe('HAIRED_ANTIGRAVITY_LIVE_OK')
+    expect(events.at(-1)?.type).toBe('completed')
+  },
+  180_000
+)

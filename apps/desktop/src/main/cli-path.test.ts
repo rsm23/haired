@@ -1,8 +1,12 @@
-import { mkdtempSync, chmodSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, chmodSync, writeFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cliEnvironment, resolveCliExecutable } from './cli-path'
+import {
+  cliEnvironment,
+  resolveAntigravityExecutable,
+  resolveCliExecutable
+} from './cli-path'
 
 describe('Finder-launched CLI providers', () => {
   it('includes user CLI installations even when Finder supplies only system paths', () => {
@@ -20,6 +24,24 @@ describe('Finder-launched CLI providers', () => {
       expect(resolveCliExecutable('/custom/codex', { PATH: directory })).toBe('/custom/codex')
       expect(resolveCliExecutable('missing', { PATH: directory })).toBe('missing')
     } finally { rmSync(directory, { recursive: true }) }
+  })
+  it('resolves Antigravity from standard user bin directories even when PATH is minimal', () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'haired-agy-home-'))
+    try {
+      const localBin = path.join(home, '.local', 'bin')
+      const executable = path.join(localBin, 'agy')
+      mkdirSync(localBin, { recursive: true })
+      writeFileSync(executable, '#!/bin/sh\nexit 0\n')
+      chmodSync(executable, 0o700)
+      expect(resolveAntigravityExecutable('agy', { PATH: '/usr/bin' }, 'darwin', home)).toBe(
+        executable
+      )
+      expect(resolveAntigravityExecutable('/custom/agy', { PATH: '/usr/bin' }, 'darwin', home)).toBe(
+        '/custom/agy'
+      )
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
   })
   it('leaves other platforms and the parent environment unchanged', () => {
     const original = { PATH: '/usr/bin' }

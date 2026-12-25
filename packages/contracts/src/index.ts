@@ -94,6 +94,7 @@ export const DEFAULT_INSTRUCTION = [
 export const providerIdSchema = z.enum([
   'codex',
   'claude',
+  'antigravity',
   'lm-studio',
   'ollama',
   'openai',
@@ -103,6 +104,25 @@ export const providerIdSchema = z.enum([
   'openai-compatible'
 ])
 export type ProviderId = z.infer<typeof providerIdSchema>
+
+export const antigravityAccountModeSchema = z.enum(['system', 'isolated'])
+export type AntigravityAccountMode = z.infer<typeof antigravityAccountModeSchema>
+
+export const antigravityProfileIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(
+    /^[a-z0-9][a-z0-9_-]*$/i,
+    'Profile ID can only use letters, numbers, hyphens, and underscores'
+  )
+
+export const antigravityProfileSchema = z.object({
+  id: antigravityProfileIdSchema,
+  label: z.string().trim().min(1).max(64)
+})
+export type AntigravityProfile = z.infer<typeof antigravityProfileSchema>
 
 const cliProviderSettingsBase = {
   enabled: z.boolean(),
@@ -122,6 +142,22 @@ const claudeCliProviderSettingsSchema = z.object({
       message: 'Claude Code does not support Ultra reasoning'
     })
     .default('auto')
+})
+
+const antigravityCliProviderSettingsSchema = z.object({
+  ...cliProviderSettingsBase,
+  reasoningEffort: cliReasoningSettingSchema
+    .refine((value) => value !== 'max' && value !== 'ultra', {
+      message: 'Antigravity does not support Max or Ultra reasoning'
+    })
+    .default('auto'),
+  accountMode: antigravityAccountModeSchema.default('system'),
+  profileId: antigravityProfileIdSchema.default('default'),
+  profiles: z
+    .array(antigravityProfileSchema)
+    .min(1)
+    .max(12)
+    .default([{ id: 'default', label: 'Haired account' }])
 })
 
 const apiProviderSettingsSchema = z.object({
@@ -149,6 +185,15 @@ export const providerSettingsSchema = z.object({
     binaryPath: 'claude',
     model: 'sonnet',
     reasoningEffort: 'auto'
+  }),
+  antigravity: antigravityCliProviderSettingsSchema.default({
+    enabled: false,
+    binaryPath: 'agy',
+    model: '',
+    reasoningEffort: 'auto',
+    accountMode: 'system',
+    profileId: 'default',
+    profiles: [{ id: 'default', label: 'Haired account' }]
   }),
   'lm-studio': localProviderSettingsSchema.default({
     enabled: false,
@@ -199,8 +244,11 @@ export const providerStatusSchema = z.object({
   ready: z.boolean(),
   detail: z.string(),
   authLabel: z.string().optional(),
+  cliVersion: z.string().optional(),
+  accountProfile: z.string().optional(),
   model: z.string(),
   models: z.array(z.string()),
+  modelLabels: z.record(z.string(), z.string()).optional(),
   reasoningEfforts: z.array(reasoningEffortSchema).optional(),
   defaultReasoningEffort: reasoningEffortSchema.optional(),
   hasKey: z.boolean()

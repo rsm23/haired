@@ -44,6 +44,15 @@ describe('shared contracts', () => {
       reasoningEffort: 'auto'
     })
     expect(settings.providers.claude.reasoningEffort).toBe('auto')
+    expect(settings.providers.antigravity).toMatchObject({
+      enabled: false,
+      binaryPath: 'agy',
+      model: '',
+      reasoningEffort: 'auto',
+      accountMode: 'system',
+      profileId: 'default',
+      profiles: [{ id: 'default', label: 'Haired account' }]
+    })
     expect(settings.providers['lm-studio']).toMatchObject({
       enabled: false,
       baseUrl: 'http://127.0.0.1:1234/v1',
@@ -67,6 +76,15 @@ describe('shared contracts', () => {
 
     expect(settings.providers.codex.reasoningEffort).toBe('auto')
     expect(settings.providers.claude.reasoningEffort).toBe('auto')
+    expect(settings.providers.antigravity).toMatchObject({
+      enabled: false,
+      binaryPath: 'agy',
+      model: '',
+      reasoningEffort: 'auto',
+      accountMode: 'system',
+      profileId: 'default',
+      profiles: [{ id: 'default', label: 'Haired account' }]
+    })
   })
 
   it('rejects unsupported CLI reasoning settings', () => {
@@ -82,6 +100,18 @@ describe('shared contracts', () => {
         }
       })
     ).toThrow('Claude Code does not support Ultra reasoning')
+    expect(() =>
+      appSettingsSchema.parse({
+        providers: {
+          antigravity: {
+            enabled: true,
+            binaryPath: 'agy',
+            model: 'gemini-4-neon',
+            reasoningEffort: 'max'
+          }
+        }
+      })
+    ).toThrow('Antigravity does not support Max or Ultra reasoning')
   })
 
   it('accepts supported themes and rejects unknown colors', () => {

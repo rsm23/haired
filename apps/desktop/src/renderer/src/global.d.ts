@@ -55,6 +55,16 @@ export interface HairedApi {
   ): IpcResult<{ settings: AppSettings; providers: ProviderStatus[] }>
   setProviderKey(provider: ProviderId, key: string): IpcResult<ProviderStatus[]>
   clearProviderKey(provider: ProviderId): IpcResult<ProviderStatus[]>
+  installAntigravity(): IpcResult<ProviderStatus[]>
+  updateAntigravity(): IpcResult<ProviderStatus[]>
+  signInAntigravity(): IpcResult<ProviderStatus[]>
+  signOutAntigravity(): IpcResult<ProviderStatus[]>
+  addAntigravityProfile(
+    label: string
+  ): IpcResult<{ settings: AppSettings; providers: ProviderStatus[] }>
+  removeAntigravityProfile(
+    profileId: string
+  ): IpcResult<{ settings: AppSettings; providers: ProviderStatus[] }>
   listHistory(search: string): IpcResult<HistorySummary[]>
   getHistory(id: string): IpcResult<LocalHistoryRecord | null>
   deleteHistory(id: string): IpcResult<boolean>

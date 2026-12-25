@@ -27,3 +27,42 @@ export function resolveCliExecutable(binary: string, environment = cliEnvironmen
   }
   return binary
 }
+
+export function resolveAntigravityExecutable(
+  binary: string,
+  environment = cliEnvironment(),
+  platform = process.platform,
+  home = os.homedir()
+): string {
+  const resolved = resolveCliExecutable(binary, environment)
+  if (resolved.includes('/') || resolved.includes('\\')) return resolved
+  const normalized = binary.toLowerCase()
+  if (normalized !== 'agy' && normalized !== 'agy.exe') return resolved
+
+  const candidates =
+    platform === 'win32'
+      ? [
+          environment.LOCALAPPDATA
+            ? path.win32.join(environment.LOCALAPPDATA, 'agy', 'bin', 'agy.exe')
+            : '',
+          path.win32.join(home, 'AppData', 'Local', 'agy', 'bin', 'agy.exe'),
+          path.win32.join(home, '.local', 'bin', 'agy.exe'),
+          path.win32.join(home, '.local', 'bin', 'agy.cmd')
+        ]
+      : [
+          path.posix.join(home, '.local', 'bin', 'agy'),
+          path.posix.join(home, '.antigravity', 'bin', 'agy'),
+          '/opt/homebrew/bin/agy',
+          '/usr/local/bin/agy'
+        ]
+
+  for (const candidate of candidates.filter(Boolean)) {
+    try {
+      accessSync(candidate, constants.X_OK)
+      return candidate
+    } catch {
+      // Try the next standard installation location.
+    }
+  }
+  return resolved
+}

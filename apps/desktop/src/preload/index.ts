@@ -33,6 +33,18 @@ const api = {
     ipcRenderer.invoke('providers:set-key', provider, key),
   clearProviderKey: (provider: string): Result<unknown> =>
     ipcRenderer.invoke('providers:clear-key', provider),
+  installAntigravity: (): Result<unknown> =>
+    ipcRenderer.invoke('providers:antigravity-install'),
+  updateAntigravity: (): Result<unknown> =>
+    ipcRenderer.invoke('providers:antigravity-update'),
+  signInAntigravity: (): Result<unknown> =>
+    ipcRenderer.invoke('providers:antigravity-sign-in'),
+  signOutAntigravity: (): Result<unknown> =>
+    ipcRenderer.invoke('providers:antigravity-sign-out'),
+  addAntigravityProfile: (label: string): Result<unknown> =>
+    ipcRenderer.invoke('providers:antigravity-add-profile', label),
+  removeAntigravityProfile: (profileId: string): Result<unknown> =>
+    ipcRenderer.invoke('providers:antigravity-remove-profile', profileId),
   listHistory: (search: string): Result<unknown> =>
     ipcRenderer.invoke('history:list', search),
   getHistory: (id: string): Result<unknown> => ipcRenderer.invoke('history:get', id),

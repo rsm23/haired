@@ -1,6 +1,23 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import readline from 'node:readline'
-import { cliEnvironment, resolveCliExecutable } from './cli-path'
+import {
+  cliEnvironment,
+  resolveAntigravityExecutable,
+  resolveCliExecutable
+} from './cli-path'
+import {
+  ANTIGRAVITY_SYSTEM_PROMPT_APPEND,
+  AntigravityAcpClient,
+  antigravityInstallCommand,
+  antigravityProfileIdFromLabel,
+  antigravityRuntimePaths,
+  clearAntigravityProfileDirectory,
+  defaultProvidersDataDir,
+  ensureAntigravityDirectories,
+  isAntigravityAuthRequiredError,
+  parseAntigravitySessionMetadata,
+  selectAntigravityThoughtLevel
+} from './antigravity-acp'
 import type {
   AnalysisMode,
   AnalysisMetadata,
@@ -42,6 +59,7 @@ interface RpcMessage {
 const providerNames: Record<ProviderId, string> = {
   codex: 'OpenAI Codex',
   claude: 'Claude Code',
+  antigravity: 'Antigravity',
   'lm-studio': 'LM Studio',
   ollama: 'Ollama',
   openai: 'OpenAI API',
@@ -467,7 +485,8 @@ function parseClaudeOutput(stdout: string): {
 export class ProviderManager {
   constructor(
     private readonly settingsStore: SettingsStore,
-    private readonly secretsFile: ProtectedFile<ProviderSecrets>
+    private readonly secretsFile: ProtectedFile<ProviderSecrets>,
+    private readonly providersDataDir = defaultProvidersDataDir()
   ) {}
 
   async setApiKey(rawProvider: unknown, rawKey: unknown): Promise<void> {
@@ -492,9 +511,10 @@ export class ProviderManager {
   async statuses(): Promise<ProviderStatus[]> {
     const settings = await this.settingsStore.load()
     const secrets = (await this.secretsFile.read()) ?? {}
-    const [codex, claude, ...localStatuses] = await Promise.all([
+    const [codex, claude, antigravity, ...localStatuses] = await Promise.all([
       this.codexStatus(settings),
       this.claudeStatus(settings),
+      this.antigravityStatus(settings),
       ...localProviders.map((id) => this.localStatus(settings, id))
     ])
     const apiStatuses = (
@@ -519,7 +539,149 @@ export class ProviderManager {
         hasKey
       }
     })
-    return [codex, claude, ...localStatuses, ...apiStatuses]
+    return [codex, claude, antigravity, ...localStatuses, ...apiStatuses]
+  }
+
+  async installAntigravity(): Promise<ProviderStatus[]> {
+    const spec = antigravityInstallCommand()
+    const result = await commandResult(spec.command, spec.args, { timeoutMs: 240_000 })
+    if (result.code !== 0) {
+      throw new Error(
+        safeDetail(
+          result.stderr || result.stdout,
+          'Could not install the Antigravity CLI automatically'
+        )
+      )
+    }
+    return this.statuses()
+  }
+
+  async updateAntigravity(): Promise<ProviderStatus[]> {
+    const settings = await this.settingsStore.load()
+    const executable = resolveAntigravityExecutable(settings.providers.antigravity.binaryPath)
+    const result = await commandResult(executable, ['update'], { timeoutMs: 240_000 })
+    if (result.code !== 0) {
+      throw new Error(
+        safeDetail(result.stderr || result.stdout, 'Could not update the Antigravity CLI')
+      )
+    }
+    return this.statuses()
+  }
+
+  async signInAntigravity(): Promise<ProviderStatus[]> {
+    const settings = await this.settingsStore.load()
+    const config = settings.providers.antigravity
+    const runtime = antigravityRuntimePaths(
+      this.providersDataDir,
+      config.accountMode,
+      config.profileId
+    )
+    await ensureAntigravityDirectories(runtime.geminiDir, runtime.workspaceDir)
+    const acp = new AntigravityAcpClient({
+      binaryPath: config.binaryPath,
+      geminiDir: runtime.geminiDir,
+      forceFileTokenStorage: runtime.forceFileTokenStorage,
+      interactiveLogin: true,
+      onSafeDetail: safeDetail
+    })
+    try {
+      await acp.initialize()
+      await acp.authenticate('oauth-personal', 180_000)
+    } finally {
+      acp.close()
+    }
+    return this.statuses()
+  }
+
+  async signOutAntigravity(): Promise<ProviderStatus[]> {
+    const settings = await this.settingsStore.load()
+    const config = settings.providers.antigravity
+    const runtime = antigravityRuntimePaths(
+      this.providersDataDir,
+      config.accountMode,
+      config.profileId
+    )
+    await ensureAntigravityDirectories(runtime.geminiDir, runtime.workspaceDir)
+    const acp = new AntigravityAcpClient({
+      binaryPath: config.binaryPath,
+      geminiDir: runtime.geminiDir,
+      forceFileTokenStorage: runtime.forceFileTokenStorage,
+      interactiveLogin: false,
+      onSafeDetail: safeDetail
+    })
+    try {
+      await acp.initialize()
+      await acp.logout()
+    } catch {
+      // Clear local isolated state even if the account was already signed out.
+    } finally {
+      acp.close()
+    }
+    if (config.accountMode === 'isolated') {
+      await clearAntigravityProfileDirectory(this.providersDataDir, config.profileId)
+    }
+    return this.statuses()
+  }
+
+  async addAntigravityProfile(rawLabel: unknown): Promise<{
+    settings: AppSettings
+    providers: ProviderStatus[]
+  }> {
+    const label = typeof rawLabel === 'string' ? rawLabel.trim() : ''
+    if (!label || label.length > 64) {
+      throw new Error('Enter an account profile name (1–64 characters)')
+    }
+    const current = await this.settingsStore.load()
+    const agy = current.providers.antigravity
+    if (agy.profiles.length >= 12) {
+      throw new Error('You can keep up to 12 Antigravity account profiles')
+    }
+    const id = antigravityProfileIdFromLabel(
+      label,
+      agy.profiles.map((profile) => profile.id)
+    )
+    const settings = await this.settingsStore.update({
+      providers: {
+        ...current.providers,
+        antigravity: {
+          ...agy,
+          accountMode: 'isolated',
+          profileId: id,
+          profiles: [...agy.profiles, { id, label }]
+        }
+      }
+    })
+    return { settings, providers: await this.statuses() }
+  }
+
+  async removeAntigravityProfile(rawProfileId: unknown): Promise<{
+    settings: AppSettings
+    providers: ProviderStatus[]
+  }> {
+    const profileId = typeof rawProfileId === 'string' ? rawProfileId.trim() : ''
+    if (!profileId || profileId === 'default') {
+      throw new Error('The default Haired account profile cannot be removed')
+    }
+    const current = await this.settingsStore.load()
+    const agy = current.providers.antigravity
+    const remaining = agy.profiles.filter((profile) => profile.id !== profileId)
+    if (remaining.length === agy.profiles.length) {
+      throw new Error('Account profile was not found')
+    }
+    await clearAntigravityProfileDirectory(this.providersDataDir, profileId)
+    const nextProfileId =
+      agy.profileId === profileId ? (remaining[0]?.id ?? 'default') : agy.profileId
+    const settings = await this.settingsStore.update({
+      providers: {
+        ...current.providers,
+        antigravity: {
+          ...agy,
+          profileId: nextProfileId,
+          profiles: remaining
+        }
+      }
+    })
+    return { settings, providers: await this.statuses() }
   }
 
   async analyze(input: AnalysisInput): Promise<void> {
@@ -530,6 +692,7 @@ export class ProviderManager {
     input.onEvent({ type: 'started', requestId: input.metadata.requestId })
     if (provider === 'codex') await this.analyzeCodex(input, settings)
     else if (provider === 'claude') await this.analyzeClaude(input, settings)
+    else if (provider === 'antigravity') await this.analyzeAntigravity(input, settings)
     else if (provider === 'lm-studio') {
       await this.analyzeChatCompletions(input, settings, 'lm-studio')
     } else if (provider === 'ollama') await this.analyzeOllama(input, settings)
@@ -677,6 +840,132 @@ export class ProviderManager {
           ? `Claude Code CLI was not found at “${config.binaryPath}”.`
           : safeDetail(detail, 'Claude Code is unavailable')
       }
+    }
+  }
+
+  private async antigravityStatus(settings: AppSettings): Promise<ProviderStatus> {
+    const config = settings.providers.antigravity
+    const activeProfile =
+      config.profiles.find((profile) => profile.id === config.profileId) ?? config.profiles[0]
+    const accountProfile =
+      config.accountMode === 'isolated'
+        ? (activeProfile?.label ?? 'Haired account')
+        : 'System CLI login'
+    const base: ProviderStatus = {
+      id: 'antigravity',
+      name: providerNames.antigravity,
+      kind: 'cli',
+      enabled: config.enabled,
+      selected: settings.providers.selected === 'antigravity',
+      installed: false,
+      authenticated: false,
+      ready: false,
+      detail: 'Antigravity CLI (agy) was not found.',
+      accountProfile,
+      model: config.model,
+      models: [],
+      hasKey: false
+    }
+
+    const runtime = antigravityRuntimePaths(
+      this.providersDataDir,
+      config.accountMode,
+      config.profileId
+    )
+    let acp: AntigravityAcpClient | undefined
+    let sessionId = ''
+    let cliVersion: string | undefined
+    try {
+      await ensureAntigravityDirectories(runtime.geminiDir, runtime.workspaceDir)
+      acp = new AntigravityAcpClient({
+        binaryPath: config.binaryPath,
+        geminiDir: runtime.geminiDir,
+        forceFileTokenStorage: runtime.forceFileTokenStorage,
+        interactiveLogin: false,
+        onSafeDetail: safeDetail
+      })
+      const initResult = await acp.initialize()
+      cliVersion =
+        typeof initResult?.agentInfo?.version === 'string' &&
+        initResult.agentInfo.version.trim()
+          ? initResult.agentInfo.version.trim()
+          : undefined
+
+      try {
+        await acp.authenticate('oauth-personal', 15_000)
+      } catch (authError) {
+        const message = errorMessage(authError)
+        if (isAntigravityAuthRequiredError(message)) {
+          return {
+            ...base,
+            installed: true,
+            ...(cliVersion ? { cliVersion } : {}),
+            detail:
+              config.accountMode === 'isolated'
+                ? `Sign in with Google to use the “${accountProfile}” profile.`
+                : 'Sign in with Google here or run “agy login” in Terminal, then refresh.'
+          }
+        }
+        throw authError
+      }
+
+      const sessionResult = await acp.newSession(runtime.workspaceDir)
+      sessionId = typeof sessionResult?.sessionId === 'string' ? sessionResult.sessionId : ''
+      let meta = parseAntigravitySessionMetadata(sessionResult)
+      if (
+        sessionId &&
+        config.model &&
+        config.model !== meta.defaultModel &&
+        meta.models.includes(config.model)
+      ) {
+        try {
+          const updated = await acp.setConfigOption(sessionId, 'model', config.model)
+          meta = parseAntigravitySessionMetadata(sessionResult, updated?.configOptions)
+        } catch {
+          // Keep the initial session metadata if switching config options fails.
+        }
+      }
+
+      const selectedModel = config.model || meta.defaultModel
+      const authLabel =
+        meta.tierName ||
+        (config.accountMode === 'isolated' ? accountProfile : 'Google account')
+      const versionSuffix = cliVersion ? ` (agy ${cliVersion})` : ''
+      const detail =
+        config.accountMode === 'isolated'
+          ? `${meta.tierName ? `${meta.tierName} · ` : ''}Isolated profile “${accountProfile}”${versionSuffix}.`
+          : `${meta.tierName ? `${meta.tierName} · ` : ''}Connected over Antigravity ACP${versionSuffix}.`
+
+      return {
+        ...base,
+        installed: true,
+        authenticated: true,
+        ready: config.enabled,
+        detail,
+        authLabel,
+        ...(cliVersion ? { cliVersion } : {}),
+        model: selectedModel,
+        models: meta.models,
+        ...(Object.keys(meta.modelLabels).length > 0 ? { modelLabels: meta.modelLabels } : {}),
+        reasoningEfforts: meta.reasoningEfforts,
+        ...(meta.defaultReasoningEffort
+          ? { defaultReasoningEffort: meta.defaultReasoningEffort }
+          : {})
+      }
+    } catch (error) {
+      const detail = errorMessage(error)
+      const missing = /ENOENT|not found|spawn/i.test(detail)
+      return {
+        ...base,
+        installed: !missing,
+        ...(cliVersion ? { cliVersion } : {}),
+        detail: missing
+          ? `Antigravity CLI was not found at “${config.binaryPath}”. Install it or enter its path.`
+          : safeDetail(detail, 'Antigravity is unavailable')
+      }
+    } finally {
+      if (acp && sessionId) await acp.closeSession(sessionId)
+      acp?.close()
     }
   }
 
@@ -845,6 +1134,117 @@ export class ProviderManager {
     input.onEvent(
       usageEvent('claude', config.model, parsed.inputTokens, parsed.outputTokens)
     )
+  }
+
+  private async analyzeAntigravity(input: AnalysisInput, settings: AppSettings): Promise<void> {
+    const config = settings.providers.antigravity
+    const runtime = antigravityRuntimePaths(
+      this.providersDataDir,
+      config.accountMode,
+      config.profileId
+    )
+    await ensureAntigravityDirectories(runtime.geminiDir, runtime.workspaceDir)
+    const acp = new AntigravityAcpClient({
+      binaryPath: config.binaryPath,
+      geminiDir: runtime.geminiDir,
+      forceFileTokenStorage: runtime.forceFileTokenStorage,
+      interactiveLogin: false,
+      disableCustomizations: true,
+      signal: input.signal,
+      onSafeDetail: safeDetail
+    })
+    let sessionId = ''
+    let inputTokens = 0
+    let outputTokens = 0
+    let streamedText = false
+    const onAbort = (): void => {
+      if (sessionId) acp.cancelSession(sessionId)
+    }
+    input.signal.addEventListener('abort', onAbort, { once: true })
+    const unsubscribe = acp.onNotification((message) => {
+      if (message.method !== 'session/update') return
+      const update = message.params?.update
+      if (
+        update?.sessionUpdate === 'agent_message_chunk' &&
+        update?.content?.type === 'text' &&
+        typeof update.content.text === 'string' &&
+        update.content.text
+      ) {
+        streamedText = true
+        input.onEvent({ type: 'delta', text: update.content.text })
+      }
+      const turnUsage = update?._meta?.antigravity?.turnUsage
+      if (turnUsage) {
+        inputTokens = Number(turnUsage.inputTokens ?? inputTokens) || inputTokens
+        outputTokens = Number(turnUsage.outputTokens ?? outputTokens) || outputTokens
+      }
+    })
+    try {
+      await acp.initialize()
+      try {
+        await acp.authenticate('oauth-personal', 20_000)
+      } catch (authError) {
+        const message = errorMessage(authError)
+        if (isAntigravityAuthRequiredError(message)) {
+          throw new Error(
+            'Antigravity is not signed in. Open Settings → AI providers and click Sign in with Google.'
+          )
+        }
+        throw authError
+      }
+      const sessionResult = await acp.newSession(
+        runtime.workspaceDir,
+        ANTIGRAVITY_SYSTEM_PROMPT_APPEND
+      )
+      sessionId = typeof sessionResult?.sessionId === 'string' ? sessionResult.sessionId : ''
+      if (!sessionId) throw new Error('Antigravity did not return a session ID')
+
+      let meta = parseAntigravitySessionMetadata(sessionResult)
+      let activeModel = config.model || meta.defaultModel
+      if (config.model && config.model !== meta.defaultModel) {
+        const updated = await acp.setConfigOption(sessionId, 'model', config.model)
+        meta = parseAntigravitySessionMetadata(sessionResult, updated?.configOptions)
+        activeModel = config.model
+      }
+
+      const thoughtLevel = selectAntigravityThoughtLevel(
+        config.reasoningEffort,
+        input.metadata.mode,
+        meta.reasoningEfforts
+      )
+      if (thoughtLevel && thoughtLevel !== meta.defaultReasoningEffort) {
+        await acp.setConfigOption(sessionId, 'thought_level', thoughtLevel)
+      }
+
+      const promptResult = await acp.prompt(
+        sessionId,
+        [
+          { type: 'text', text: buildPrompt(input.metadata) },
+          {
+            type: 'image',
+            mimeType: 'image/png',
+            data: input.image.toString('base64')
+          }
+        ],
+        180_000
+      )
+      if (input.signal.aborted || promptResult?.stopReason === 'cancelled') {
+        throw createAbortError()
+      }
+      if (!streamedText) {
+        throw new Error('Antigravity returned no answer')
+      }
+      inputTokens = Number(promptResult?.usage?.inputTokens ?? inputTokens) || inputTokens
+      outputTokens = Number(promptResult?.usage?.outputTokens ?? outputTokens) || outputTokens
+      input.onEvent(
+        usageEvent('antigravity', activeModel || 'default', inputTokens, outputTokens)
+      )
+    } finally {
+      unsubscribe()
+      input.signal.removeEventListener('abort', onAbort)
+      if (sessionId && !input.signal.aborted) await acp.closeSession(sessionId)
+      acp.close()
+    }
   }
 
   private async keyFor(provider: ProviderId): Promise<string> {

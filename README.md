@@ -27,7 +27,7 @@ No Haired account is required.
 - **Interview Mode** — structured reasoning, plan, complete code, trade-offs, edge cases, complexity, and validation.
 - **Fast / Deep reasoning** — concise fixes or thorough step-by-step analysis.
 - **Browser tab capture** — pair the Chrome/Edge companion extension, press a shortcut, then click a tab to answer its visible page viewport.
-- **Your models, your keys** — local LM Studio / Ollama, an existing Codex or Claude CLI login, or your own provider API key.
+- **Your models, your keys** — local LM Studio / Ollama, an existing Codex, Claude, or Antigravity CLI login, or your own provider API key.
 - **Encrypted local history** — Haired encrypts saved screenshots, prompts, and answers on your computer. Remote providers receive the content you submit.
 - **Screen-share aware** — on supported Windows capture paths, Haired asks the OS to exclude its windows from Microsoft Teams, Zoom, and Google Meet shares.
 
@@ -101,7 +101,7 @@ See your platform's capture-protection status and run a local diagnostic before 
 
 | Kind | Providers |
 |---|---|
-| Local CLI (reuse existing login) | OpenAI Codex CLI, Claude Code CLI |
+| Local CLI (reuse existing login) | OpenAI Codex CLI, Claude Code CLI, Google Antigravity CLI (`agy`) |
 | Local runtime | LM Studio, Ollama |
 | Bring-your-own-key | OpenAI, Anthropic, Google Gemini, Mistral, OpenAI-compatible |
 
@@ -118,7 +118,7 @@ precedence. If a selected provider is unavailable, Settings labels it
 1. **Install Haired** from the [download page](https://haired.seifelmoulouk.com/#downloads):
    macOS v0.1.4 for Apple silicon or Intel, or the unsigned Windows 10/11 x64 v0.1.4 preview.
 2. **Pick a provider** in Settings → AI providers:
-   - Run `codex login` or `claude auth login` for CLI providers.
+   - Run `codex login`, `claude auth login`, or install and sign in to Antigravity (`agy`) directly from Settings for CLI providers.
    - Start LM Studio's local server or `ollama serve` for local models.
    - Or paste an API key for OpenAI, Anthropic, Gemini, Mistral, or a compatible endpoint.
 3. **Select a screen region** with `Cmd/Ctrl+Shift+Space` (answer) or `Cmd/Ctrl+Shift+Enter` (ask).

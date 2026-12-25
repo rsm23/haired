@@ -45,6 +45,7 @@ import {
   Zap
 } from 'lucide-react'
 import anthropicLogo from '@lobehub/icons-static-svg/icons/anthropic.svg'
+import antigravityLogo from '@lobehub/icons-static-svg/icons/antigravity-color.svg'
 import claudeLogo from '@lobehub/icons-static-svg/icons/claudecode-color.svg'
 import codexLogo from '@lobehub/icons-static-svg/icons/codex-color.svg'
 import geminiLogo from '@lobehub/icons-static-svg/icons/gemini-color.svg'
@@ -213,6 +214,12 @@ const unavailableApi: HairedApi = {
   selectProvider: async () => ({ ok: false, error: bridgeError }),
   setProviderKey: async () => ({ ok: false, error: bridgeError }),
   clearProviderKey: async () => ({ ok: false, error: bridgeError }),
+  installAntigravity: async () => ({ ok: false, error: bridgeError }),
+  updateAntigravity: async () => ({ ok: false, error: bridgeError }),
+  signInAntigravity: async () => ({ ok: false, error: bridgeError }),
+  signOutAntigravity: async () => ({ ok: false, error: bridgeError }),
+  addAntigravityProfile: async () => ({ ok: false, error: bridgeError }),
+  removeAntigravityProfile: async () => ({ ok: false, error: bridgeError }),
   listHistory: async () => ({ ok: false, error: bridgeError }),
   getHistory: async () => ({ ok: false, error: bridgeError }),
   deleteHistory: async () => ({ ok: false, error: bridgeError }),
@@ -242,6 +249,7 @@ const api = window.haired ?? unavailableApi
 const providerLogos: Record<ProviderId, string> = {
   codex: codexLogo,
   claude: claudeLogo,
+  antigravity: antigravityLogo,
   'lm-studio': lmStudioLogo,
   ollama: ollamaLogo,
   openai: openAiLogo,
@@ -257,6 +265,7 @@ function providerStateLabel(provider: BootstrapData['providers'][number]): strin
   if (provider.kind === 'local' && !provider.installed) return 'Server offline'
   if (provider.kind === 'local') return 'Choose model'
   if (provider.kind === 'cli' && !provider.installed) return 'CLI not found'
+  if (provider.kind === 'cli' && !provider.authenticated) return 'Sign in required'
   return 'Needs setup'
 }
 
@@ -535,6 +544,11 @@ function ProvidersPage({
   onChange: (next: BootstrapData) => void
 }) {
   const [busy, setBusy] = useState('')
+  const [antigravityAction, setAntigravityAction] = useState<
+    '' | 'install' | 'update' | 'sign-in' | 'sign-out' | 'profile'
+  >('')
+  const [addingProfile, setAddingProfile] = useState(false)
+  const [newProfileLabel, setNewProfileLabel] = useState('')
   const [keys, setKeys] = useState<Partial<Record<ProviderId, string>>>({})
   const [expandedApi, setExpandedApi] = useState<ProviderId | null>(() => {
     return (
@@ -619,6 +633,59 @@ function ProvidersPage({
     }
   }
 
+  async function runAntigravityAction(
+    action: 'install' | 'update' | 'sign-in' | 'sign-out',
+    task: () => Promise<Awaited<ReturnType<HairedApi['refreshProviders']>>>,
+    successMessage: string
+  ) {
+    setBusy('antigravity')
+    setAntigravityAction(action)
+    try {
+      const providers = await unwrap(await task())
+      onChange({ ...bootstrap, providers })
+      toast.success(successMessage)
+    } catch (cause) {
+      toast.error(messageOf(cause))
+    } finally {
+      setBusy('')
+      setAntigravityAction('')
+    }
+  }
+
+  async function addAntigravityProfile() {
+    const label = newProfileLabel.trim()
+    if (!label) return
+    setBusy('antigravity')
+    setAntigravityAction('profile')
+    try {
+      const next = await unwrap(await api.addAntigravityProfile(label))
+      onChange({ ...bootstrap, settings: next.settings, providers: next.providers })
+      setNewProfileLabel('')
+      setAddingProfile(false)
+      toast.success(`Profile “${label}” created. Sign in with Google to use it.`)
+    } catch (cause) {
+      toast.error(messageOf(cause))
+    } finally {
+      setBusy('')
+      setAntigravityAction('')
+    }
+  }
+
+  async function removeAntigravityProfile(profileId: string) {
+    setBusy('antigravity')
+    setAntigravityAction('profile')
+    try {
+      const next = await unwrap(await api.removeAntigravityProfile(profileId))
+      onChange({ ...bootstrap, settings: next.settings, providers: next.providers })
+      toast.success('Account profile removed.')
+    } catch (cause) {
+      toast.error(messageOf(cause))
+    } finally {
+      setBusy('')
+      setAntigravityAction('')
+    }
+  }
+
   const cliProviders = bootstrap.providers.filter((provider) => provider.kind === 'cli')
   const localProviders = bootstrap.providers.filter((provider) => provider.kind === 'local')
   const apiProviders = bootstrap.providers.filter((provider) => provider.kind === 'byok')
@@ -661,6 +728,394 @@ function ProvidersPage({
         </header>
         <div className="cli-provider-grid">
           {cliProviders.map((provider) => {
+            if (provider.id === 'antigravity') {
+              const config = bootstrap.settings.providers.antigravity
+              const agyBusy = busy === 'antigravity'
+              const accountValue =
+                config.accountMode === 'system'
+                  ? '__system__'
+                  : `isolated:${config.profileId}`
+              const canRemoveProfile =
+                config.accountMode === 'isolated' && config.profileId !== 'default'
+              const supportsReasoning =
+                !provider.authenticated || (provider.reasoningEfforts?.length ?? 0) > 0
+              const modelOptions =
+                config.model && !provider.models.includes(config.model)
+                  ? [config.model, ...provider.models]
+                  : provider.models
+              return (
+                <article
+                  key={provider.id}
+                  className={cn(
+                    'cli-provider cli-provider-wide',
+                    provider.selected && 'provider-selected',
+                    !provider.enabled && 'provider-disabled'
+                  )}
+                >
+                  <header className="provider-compact-header">
+                    <ProviderLogo id={provider.id} name={provider.name} />
+                    <div className="provider-identity">
+                      <div className="provider-title-row">
+                        <h3>{provider.name}</h3>
+                        {provider.cliVersion && (
+                          <span className="provider-version-pill">v{provider.cliVersion}</span>
+                        )}
+                        {provider.authenticated && provider.authLabel && (
+                          <span className="provider-tier-pill">{provider.authLabel}</span>
+                        )}
+                      </div>
+                      <span
+                        className={cn('provider-state', provider.ready && 'provider-state-ready')}
+                      >
+                        <i />
+                        {providerStateLabel(provider)}
+                        {provider.selected && <b>· {provider.ready ? 'In use' : 'Selected'}</b>}
+                      </span>
+                    </div>
+                    <Switch
+                      checked={provider.enabled}
+                      disabled={agyBusy}
+                      aria-label={'Activate ' + provider.name}
+                      onCheckedChange={(enabled) =>
+                        void updateProvider(provider.id, { enabled })
+                      }
+                    />
+                  </header>
+
+                  <div className="cli-provider-controls cli-provider-controls-antigravity">
+                    <Field>
+                      <FieldLabel htmlFor="antigravity-binary-path">CLI executable</FieldLabel>
+                      <div className="cli-executable-input-row">
+                        <Input
+                          key={config.binaryPath}
+                          id="antigravity-binary-path"
+                          defaultValue={config.binaryPath}
+                          disabled={agyBusy}
+                          spellCheck={false}
+                          autoComplete="off"
+                          onBlur={(event) => {
+                            const binaryPath = event.target.value.trim()
+                            if (binaryPath && binaryPath !== config.binaryPath) {
+                              void updateProvider('antigravity', { binaryPath })
+                            }
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              const binaryPath = event.currentTarget.value.trim()
+                              if (binaryPath && binaryPath !== config.binaryPath) {
+                                void updateProvider('antigravity', { binaryPath })
+                              }
+                            }
+                          }}
+                        />
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span
+                              className={cn(
+                                'cli-executable-status',
+                                !provider.installed && 'cli-executable-status-missing'
+                              )}
+                              role="img"
+                              tabIndex={0}
+                              aria-label={
+                                provider.installed
+                                  ? 'Antigravity executable found'
+                                  : 'Antigravity executable not found'
+                              }
+                            >
+                              {provider.installed ? (
+                                <CircleCheck aria-hidden="true" />
+                              ) : (
+                                <CircleOff aria-hidden="true" />
+                              )}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top">
+                            {provider.installed ? 'Executable found' : 'Executable not found'}
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                    </Field>
+
+                    <Field>
+                      <FieldLabel htmlFor="antigravity-account">Account profile</FieldLabel>
+                      <div className="antigravity-profile-row">
+                        <Select
+                          disabled={agyBusy}
+                          value={accountValue}
+                          onValueChange={(value) => {
+                            if (value === '__system__') {
+                              void updateProvider('antigravity', { accountMode: 'system' })
+                            } else if (value.startsWith('isolated:')) {
+                              void updateProvider('antigravity', {
+                                accountMode: 'isolated',
+                                profileId: value.slice('isolated:'.length)
+                              })
+                            }
+                          }}
+                        >
+                          <SelectTrigger id="antigravity-account">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              <SelectItem value="__system__">System CLI login</SelectItem>
+                              {config.profiles.map((profile) => (
+                                <SelectItem key={profile.id} value={`isolated:${profile.id}`}>
+                                  {profile.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              disabled={agyBusy}
+                              aria-label="Add separate Google account profile"
+                              onClick={() => setAddingProfile((current) => !current)}
+                            >
+                              <Plus />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top">Add separate account profile</TooltipContent>
+                        </Tooltip>
+                        {canRemoveProfile && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={agyBusy}
+                                aria-label="Remove active account profile"
+                                onClick={() => void removeAntigravityProfile(config.profileId)}
+                              >
+                                <Trash2 />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top">Remove profile</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </Field>
+
+                    <Field>
+                      <FieldLabel htmlFor="antigravity-model">Model</FieldLabel>
+                      <Select
+                        disabled={agyBusy}
+                        value={config.model || '__provider_default__'}
+                        onValueChange={(value) =>
+                          void updateProvider('antigravity', {
+                            model: value === '__provider_default__' ? '' : value
+                          })
+                        }
+                      >
+                        <SelectTrigger id="antigravity-model">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="__provider_default__">Provider default</SelectItem>
+                            {modelOptions.map((model) => (
+                              <SelectItem key={model} value={model}>
+                                {provider.modelLabels?.[model] ?? model}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+
+                    <Field>
+                      <FieldLabel htmlFor="antigravity-reasoning">Reasoning</FieldLabel>
+                      <Select
+                        disabled={agyBusy || !supportsReasoning}
+                        value={supportsReasoning ? config.reasoningEffort : '__model_default__'}
+                        onValueChange={(reasoningEffort) => {
+                          if (reasoningEffort !== '__model_default__') {
+                            void updateProvider('antigravity', { reasoningEffort })
+                          }
+                        }}
+                      >
+                        <SelectTrigger
+                          id="antigravity-reasoning"
+                          title={
+                            !supportsReasoning
+                              ? 'This model manages reasoning automatically'
+                              : config.reasoningEffort === 'auto'
+                                ? 'Fast uses Low reasoning; Deep uses High reasoning'
+                                : `${reasoningLabels[config.reasoningEffort]} reasoning for Antigravity`
+                          }
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {!supportsReasoning ? (
+                              <SelectItem value="__model_default__">Model default</SelectItem>
+                            ) : (
+                              reasoningOptions(provider, config.reasoningEffort).map((effort) => (
+                                <SelectItem key={effort} value={effort}>
+                                  {reasoningLabels[effort]}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  </div>
+
+                  {addingProfile && (
+                    <div className="antigravity-new-profile">
+                      <Input
+                        value={newProfileLabel}
+                        disabled={agyBusy}
+                        placeholder="Profile name (e.g. Work Google)"
+                        maxLength={64}
+                        onChange={(event) => setNewProfileLabel(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') void addAntigravityProfile()
+                          if (event.key === 'Escape') {
+                            setAddingProfile(false)
+                            setNewProfileLabel('')
+                          }
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={agyBusy || !newProfileLabel.trim()}
+                        onClick={() => void addAntigravityProfile()}
+                      >
+                        {antigravityAction === 'profile' && <Spinner data-icon="inline-start" />}
+                        Create profile
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={agyBusy}
+                        onClick={() => {
+                          setAddingProfile(false)
+                          setNewProfileLabel('')
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  )}
+
+                  <footer className="provider-compact-footer antigravity-footer">
+                    <p>{provider.detail}</p>
+                    <div className="antigravity-footer-actions">
+                      {!provider.installed ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={agyBusy}
+                          onClick={() =>
+                            void runAntigravityAction(
+                              'install',
+                              () => api.installAntigravity(),
+                              'Antigravity CLI installed.'
+                            )
+                          }
+                        >
+                          {antigravityAction === 'install' ? (
+                            <Spinner data-icon="inline-start" />
+                          ) : (
+                            <Download data-icon="inline-start" />
+                          )}
+                          Install CLI
+                        </Button>
+                      ) : (
+                        <>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={agyBusy}
+                            onClick={() =>
+                              void runAntigravityAction(
+                                'update',
+                                () => api.updateAntigravity(),
+                                'Antigravity CLI updated.'
+                              )
+                            }
+                          >
+                            {antigravityAction === 'update' ? (
+                              <Spinner data-icon="inline-start" />
+                            ) : (
+                              <RotateCw data-icon="inline-start" />
+                            )}
+                            Update CLI
+                          </Button>
+                          {provider.authenticated ? (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              disabled={agyBusy}
+                              onClick={() =>
+                                void runAntigravityAction(
+                                  'sign-out',
+                                  () => api.signOutAntigravity(),
+                                  'Signed out of Antigravity.'
+                                )
+                              }
+                            >
+                              {antigravityAction === 'sign-out' ? (
+                                <Spinner data-icon="inline-start" />
+                              ) : (
+                                <LogOut data-icon="inline-start" />
+                              )}
+                              Sign out
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={agyBusy}
+                              onClick={() =>
+                                void runAntigravityAction(
+                                  'sign-in',
+                                  () => api.signInAntigravity(),
+                                  'Signed in to Antigravity.'
+                                )
+                              }
+                            >
+                              {antigravityAction === 'sign-in' && (
+                                <Spinner data-icon="inline-start" />
+                              )}
+                              Sign in with Google
+                            </Button>
+                          )}
+                        </>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={!provider.ready || provider.selected || agyBusy}
+                        onClick={() => void selectProvider(provider.id)}
+                      >
+                        {provider.selected
+                          ? provider.ready
+                            ? 'In use'
+                            : 'Selected'
+                          : 'Use provider'}
+                      </Button>
+                    </div>
+                  </footer>
+                </article>
+              )
+            }
             const config = bootstrap.settings.providers[provider.id] as {
               enabled: boolean
               model: string
@@ -1506,7 +1961,8 @@ function AppearancePage({
               <div>
                 <FieldTitle id="default-mode-label">Default analysis</FieldTitle>
                 <FieldDescription>
-                  Fast sends low reasoning. Deep sends high reasoning to Codex and Claude.
+                  Fast sends low reasoning. Deep sends high reasoning to Codex, Claude, and
+                  Antigravity.
                 </FieldDescription>
               </div>
               <ToggleGroup

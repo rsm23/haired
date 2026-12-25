@@ -24,6 +24,7 @@ import {
   Zap
 } from 'lucide-react'
 import anthropicLogo from '@lobehub/icons-static-svg/icons/anthropic.svg'
+import antigravityLogo from '@lobehub/icons-static-svg/icons/antigravity-color.svg'
 import claudeLogo from '@lobehub/icons-static-svg/icons/claudecode-color.svg'
 import codexLogo from '@lobehub/icons-static-svg/icons/codex-color.svg'
 import geminiLogo from '@lobehub/icons-static-svg/icons/gemini-color.svg'
@@ -126,7 +127,8 @@ type Provider = {
 
 const cliProviders: Array<Provider & { command: string }> = [
   { name: 'Codex CLI', logo: codexLogo, command: 'codex login' },
-  { name: 'Claude Code', logo: claudeLogo, command: 'claude auth login' }
+  { name: 'Claude Code', logo: claudeLogo, command: 'claude auth login' },
+  { name: 'Antigravity', logo: antigravityLogo, command: 'agy acp' }
 ]
 
 const localProviders: Array<Provider & { command: string }> = [
@@ -155,6 +157,7 @@ const apiProviders: Provider[] = [
 const marqueeProviders: Provider[] = [
   { name: 'Codex CLI', logo: codexLogo },
   { name: 'Claude Code', logo: claudeLogo },
+  { name: 'Antigravity', logo: antigravityLogo },
   { name: 'OpenAI', logo: openAiLogo, className: 'provider-logo-monochrome' },
   { name: 'Anthropic', logo: anthropicLogo, className: 'provider-logo-monochrome' },
   { name: 'Gemini', logo: geminiLogo },
@@ -165,7 +168,7 @@ const marqueeProviders: Provider[] = [
 
 const heroStats = [
   {
-    value: 9,
+    value: 10,
     prefix: '',
     suffix: '',
     label: 'AI providers',
@@ -1226,10 +1229,12 @@ function Help() {
       <h2>Sign in to a CLI</h2>
       <p>
         For Codex, install the Codex CLI and run <code>codex login</code>. For Claude Code, run{' '}
-        <code>claude auth login</code>. Open Haired → AI providers, activate the matching CLI,
-        refresh status, and choose “Use provider.” If you launched from Finder, Haired checks
-        common CLI installation folders. You can also enter the full executable path.
-        “Selected” means the provider is unavailable. “In use” means it is ready.
+        <code>claude auth login</code>. For Google Antigravity, install <code>agy</code> and sign
+        in with Google directly from Haired (using your system CLI login or a separate Haired
+        account profile). Open Haired → AI providers, activate the matching CLI, refresh status,
+        and choose “Use provider.” If you launched from Finder, Haired checks common CLI
+        installation folders. You can also enter the full executable path. “Selected” means the
+        provider is unavailable. “In use” means it is ready.
       </p>
       <h2>Run a model locally</h2>
       <p>
