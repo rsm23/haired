@@ -43,10 +43,10 @@ No Haired account is required.
 
 ### Capture a browser tab
 
-[Haired v0.1.4](docs/releases/v0.1.4.md) includes **Haired Tab Capture**
-for Chrome 120+ and compatible Edge versions in both signed Mac downloads
-and the unsigned Windows x64 preview. The extension is optional. There is
-no separate store install.
+[Haired v0.1.5](docs/releases/v0.1.5.md) includes **Google Antigravity (ACP)**
+and **Haired Tab Capture** for Chrome 120+ and compatible Edge versions in both
+signed Mac downloads and the unsigned Windows x64 preview. The extension is
+optional. There is no separate store install.
 
 1. Open **Settings → Shortcuts → Browser tab capture → Open extension folder**.
 2. Visit `chrome://extensions` or `edge://extensions`, enable **Developer mode**
@@ -119,7 +119,7 @@ precedence. If a selected provider is unavailable, Settings labels it
 ## Quick start
 
 1. **Install Haired** from the [download page](https://haired.seifelmoulouk.com/#downloads):
-   macOS v0.1.4 for Apple silicon or Intel, or the unsigned Windows 10/11 x64 v0.1.4 preview.
+   macOS v0.1.5 for Apple silicon or Intel, or the unsigned Windows 10/11 x64 v0.1.5 preview.
 2. **Pick a provider** in Settings → AI providers:
    - Run `codex login`, `claude auth login`, or install and sign in to Antigravity (`agy`) directly from Settings for CLI providers.
    - Start LM Studio's local server or `ollama serve` for local models.
@@ -138,12 +138,12 @@ For a full browser viewport, [pair the extension](docs/browser-tab-capture.md) o
 | Move answer window | Hold `Cmd/Ctrl+Alt` + arrow keys |
 
 > [!NOTE]
-> The macOS v0.1.4 packages are signed with an Apple Developer ID certificate,
+> The macOS v0.1.5 packages are signed with an Apple Developer ID certificate,
 > notarized by Apple, and distributed with stapled notarization tickets. Choose
 > the Apple silicon or Intel DMG on the release page and optionally verify its
 > published SHA-256 checksum before installing.
 
-> The Windows v0.1.4 installer is an **unsigned preview**. A Windows signing
+> The Windows v0.1.5 installer is an **unsigned preview**. A Windows signing
 > certificate or configured Azure Trusted Signing identity is not available for
 > this publication. Its published SHA-256 checksum verifies the downloaded file.
 

@@ -1,8 +1,9 @@
 # Haired Tab Capture
 
 This folder is the unpacked Manifest V3 companion for Chrome 120+ and compatible
-Edge versions. Extension **0.1.0** ships with desktop **v0.1.4** for macOS and
-the Windows x64 preview. It needs Haired running on the same computer.
+Edge versions. Extension **0.1.0** ships with desktop **v0.1.5** (introduced in
+v0.1.4) for macOS and the Windows x64 preview. It needs Haired running on the
+same computer.
 
 ## Pair this folder
 

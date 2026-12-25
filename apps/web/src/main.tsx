@@ -45,14 +45,14 @@ const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'rahmani@seifelmoulo
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL || 'https://github.com/rsm23/haired'
 const EXTENSION_GUIDE_URL = `${GITHUB_URL}/blob/main/docs/browser-tab-capture.md`
 const X_URL = 'https://x.com/c_madangle'
-const RELEASE_VERSION = import.meta.env.VITE_RELEASE_VERSION || 'v0.1.4'
+const RELEASE_VERSION = import.meta.env.VITE_RELEASE_VERSION || 'v0.1.5'
 const RELEASE_NUMBER = RELEASE_VERSION.replace(/^v/, '')
 const RELEASE_REPOSITORY_URL =
   import.meta.env.VITE_RELEASE_REPOSITORY_URL || 'https://github.com/rsm23/haired'
 const RELEASE_DOWNLOAD_BASE_URL = `${RELEASE_REPOSITORY_URL}/releases/download/${RELEASE_VERSION}`
 const RELEASE_PAGE_URL = `${RELEASE_REPOSITORY_URL}/releases/tag/${RELEASE_VERSION}`
 const CHECKSUM_URL = `${RELEASE_DOWNLOAD_BASE_URL}/SHA256SUMS.txt`
-const WINDOWS_RELEASE_VERSION = 'v0.1.4'
+const WINDOWS_RELEASE_VERSION = 'v0.1.5'
 const WINDOWS_RELEASE_NUMBER = WINDOWS_RELEASE_VERSION.replace(/^v/, '')
 const WINDOWS_RELEASE_DOWNLOAD_BASE_URL = `${RELEASE_REPOSITORY_URL}/releases/download/${WINDOWS_RELEASE_VERSION}`
 const DOWNLOAD_URL = '#downloads'
@@ -731,8 +731,8 @@ function Home() {
         </div>
         <div className="hero-layout">
           <div className="hero-copy" data-reveal>
-            <a className="hero-kicker" href="#extension">
-              <PanelsTopLeft /> {RELEASE_VERSION} · Chrome and Edge tab capture
+            <a className="hero-kicker" href="#providers">
+              <Sparkles /> {RELEASE_VERSION} · Antigravity ACP &amp; browser tab capture
             </a>
             <h1>Ask about the code on your screen.</h1>
             <p>

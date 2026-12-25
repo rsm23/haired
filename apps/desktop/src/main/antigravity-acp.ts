@@ -425,7 +425,7 @@ export class AntigravityAcpClient {
   async initialize(): Promise<any> {
     return this.request('initialize', {
       protocolVersion: 1,
-      clientInfo: { name: 'haired', title: 'Haired', version: '0.1.4' },
+      clientInfo: { name: 'haired', title: 'Haired', version: '0.1.5' },
       clientCapabilities: {}
     })
   }

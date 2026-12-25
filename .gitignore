@@ -4,6 +4,7 @@ out/
 release/
 coverage/
 artifacts/
+.tmp/
 .vite/
 .turbo/
 .DS_Store
