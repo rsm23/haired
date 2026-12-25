@@ -25,10 +25,13 @@ No Haired account is required.
 
 - **Stealth pair programming** — ask about code, errors, tests, or diagrams without leaving your editor.
 - **Interview Mode** — structured reasoning, plan, complete code, trade-offs, edge cases, complexity, and validation.
-- **Fast / Deep reasoning** — concise fixes or thorough step-by-step analysis.
+- **Fast / Deep & per-CLI reasoning** — concise fixes or thorough step-by-step analysis, plus per-CLI model and reasoning effort controls (Low, Medium, High, Extra high, Maximum).
+- **Google Antigravity (ACP) support** — connect `agy acp` with in-app CLI install/update, Google OAuth sign-in/sign-out, dynamic model & thinking-level discovery, and separate isolated Google account profiles.
+- **Flexible answer overlays** — pin up to 3 answers simultaneously, toggle **Code only** vs **Full reply**, stack long answers horizontally into paginated columns (**Stack right**) or continuous scroll, move the active window with `Cmd/Ctrl+Alt + Arrows`, and inspect dense code with the hover **magnifying-glass cursor**.
+- **8 contrast-safe color themes & custom default prompt** — Blue, Green, Red, Yellow, Orange, Gray, Black, and Purple themes with opacity control and an editable default instruction.
 - **Browser tab capture** — pair the Chrome/Edge companion extension, press a shortcut, then click a tab to answer its visible page viewport.
 - **Your models, your keys** — local LM Studio / Ollama, an existing Codex, Claude, or Antigravity CLI login, or your own provider API key.
-- **Encrypted local history** — Haired encrypts saved screenshots, prompts, and answers on your computer. Remote providers receive the content you submit.
+- **Encrypted local history** — AES-256-GCM encrypted screenshots, prompts, and answers protected by Keychain/DPAPI, with full-text search, **Run again**, Markdown export, and configurable auto-retention (30, 90, or 365 days).
 - **Screen-share aware** — on supported Windows capture paths, Haired asks the OS to exclude its windows from Microsoft Teams, Zoom, and Google Meet shares.
 
 > [!IMPORTANT]
@@ -67,15 +70,15 @@ instruction and answer settings, including Interview Mode.
 
 ### Connect your own providers
 
-No Haired account, no hosted proxy, no usage credits. Pick the model you already have.
+No Haired account, no hosted proxy, no usage credits. Connect Codex, Claude Code, or **Google Antigravity (`agy acp`)**—with in-app CLI install/update, Google sign-in, model & thinking-level discovery, and separate isolated account profiles—or use local LM Studio / Ollama models and BYOK APIs.
 
 <p align="center">
-  <img src="apps/web/public/assets/haired-providers.jpg" alt="Haired AI providers settings" width="90%" />
+  <img src="apps/web/public/assets/haired-providers.jpg" alt="Haired AI providers settings showing Codex, Claude Code, Antigravity ACP, LM Studio, Ollama, and BYOK APIs" width="90%" />
 </p>
 
 ### Customize the overlay
 
-Adjust the theme, opacity, answer style, magnifier, and launch-at-login settings.
+Pick from 8 contrast-safe color themes, tune overlay opacity, toggle **Code only** vs **Full reply**, enable **Interview Mode**, turn on the hover **magnifying-glass cursor**, customize your default instruction, and configure automatic history retention. On the overlay itself, pin up to 3 answers at once and switch between multi-column **Stack right** pagination and continuous scroll.
 
 <p align="center">
   <img src="apps/web/public/assets/haired-appearance.jpg" alt="Haired appearance and behavior settings" width="90%" />

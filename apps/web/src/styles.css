@@ -1453,8 +1453,8 @@
 
 .provider-groups {
   display: grid;
-  grid-template-columns: 0.72fr 1px 0.72fr 1px 1.28fr;
-  gap: 24px;
+  grid-template-columns: 1.02fr 1px 0.64fr 1px 1.24fr;
+  gap: 22px;
   margin-top: 65px;
 }
 
@@ -1493,7 +1493,7 @@
 }
 
 .cli-group .provider-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .local-group .provider-list {

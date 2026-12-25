@@ -15,11 +15,13 @@ import {
   MonitorOff,
   MousePointer2,
   PanelsTopLeft,
+  Pin,
   ScanSearch,
   Send,
   ShieldCheck,
   Sparkles,
   Terminal,
+  Users,
   Video,
   Zap
 } from 'lucide-react'
@@ -64,22 +66,22 @@ const PRIVACY_IMAGE_URL = `${import.meta.env.BASE_URL}assets/haired-privacy.jpg`
 const screenshots = [
   {
     src: PROVIDERS_IMAGE_URL,
-    alt: 'Haired AI providers settings showing Codex, Claude, LM Studio, Ollama, and BYOK options',
+    alt: 'Haired AI providers settings showing Codex, Claude Code, Antigravity ACP with profiles, LM Studio, Ollama, and BYOK options',
     caption: 'Bring your own provider'
   },
   {
     src: APPEARANCE_IMAGE_URL,
-    alt: 'Haired appearance and behavior settings with themes, opacity, and answer style options',
+    alt: 'Haired appearance and behavior settings with 8 color themes, opacity, Interview Mode, Code only toggle, and magnifying-glass cursor',
     caption: 'Tune the overlay'
   },
   {
     src: SHORTCUTS_IMAGE_URL,
-    alt: 'Haired global shortcut settings for capture, ask, settings, and window movement',
+    alt: 'Haired global shortcut settings for capture, ask, browser tab capture, settings, and keyboard window movement',
     caption: 'Keyboard-first control'
   },
   {
     src: PRIVACY_IMAGE_URL,
-    alt: 'Haired privacy check with capture protection status and diagnostics',
+    alt: 'Haired privacy check with capture protection status and local diagnostics',
     caption: 'Verify before you share'
   }
 ]
@@ -232,7 +234,7 @@ const capabilityHighlights = [
   {
     title: 'Solve complete coding exercises',
     description:
-      'Turn a selected prompt, TODO, or broken snippet into an actionable solution with complete code when the task calls for it.',
+      'Turn a selected prompt, TODO, or broken snippet into an actionable solution with complete code—or customize your own default instruction.',
     icon: Braces
   },
   {
@@ -248,21 +250,39 @@ const capabilityHighlights = [
     icon: Sparkles
   },
   {
-    title: 'Choose Fast or Deep answers',
+    title: 'Antigravity ACP & CLI agents',
     description:
-      'Use Fast for a direct fix and Deep for multi-step problems, checked assumptions, alternatives, and careful analysis.',
+      'Connect Codex, Claude Code, or Google Antigravity (agy acp). Install or update agy in-app, sign in with Google, and manage separate isolated account profiles.',
+    icon: Users
+  },
+  {
+    title: 'Pin, paginate & move overlays',
+    description:
+      'Pin up to 3 answers on screen at once, stack long answers into side-by-side columns or continuous scroll, and reposition the active overlay with Cmd/Ctrl+Alt + Arrows.',
+    icon: Pin
+  },
+  {
+    title: 'Per-CLI reasoning & Fast/Deep',
+    description:
+      'Switch between Fast and Deep analysis or pick explicit per-CLI reasoning levels—Low, Medium, High, Extra high, or Maximum—matched to each model.',
     icon: Zap
   },
   {
-    title: 'Control what you read',
+    title: 'Capture a browser tab',
     description:
-      'Switch between Code only and Full reply, then tune the overlay theme, opacity, shortcuts, position, and optional magnifier.',
+      'Pair the bundled Chrome and Edge companion extension, press a shortcut, and click any web tab to analyze its visible viewport without browser chrome.',
+    icon: PanelsTopLeft
+  },
+  {
+    title: 'Themes, Code only & magnifier',
+    description:
+      'Toggle Code only vs Full reply live on any overlay, choose from 8 contrast-safe color themes, adjust opacity, and inspect dense text with the hover magnifier lens.',
     icon: Eye
   },
   {
-    title: 'Revisit, refine, and export',
+    title: 'Encrypted history, rerun & retention',
     description:
-      'Search encrypted local history, continue with follow-up questions, rerun an answer, copy it, or export it as Markdown.',
+      'Search AES-256-GCM encrypted history protected by Keychain/DPAPI, ask follow-ups, rerun any saved capture, export Markdown, and set 30/90/365-day auto-delete.',
     icon: History
   }
 ]
@@ -976,10 +996,11 @@ function Home() {
             <em>No Haired subscription.</em>
           </h2>
           <p>
-            Use an authenticated Codex or Claude CLI, automatically detect downloaded LM Studio
-            and Ollama models, or bring an OpenAI, Anthropic, Gemini, Mistral, or compatible API
-            key. On macOS, Haired finds common CLI installs even when launched from Finder.
-            Look for “In use” to confirm the selected provider is ready.
+            Use an authenticated Codex, Claude Code, or Google Antigravity (ACP) CLI—with in-app
+            install, update, Google sign-in, and separate isolated account profiles—automatically
+            detect downloaded LM Studio and Ollama models, or bring an OpenAI, Anthropic, Gemini,
+            Mistral, or compatible API key. On macOS, Haired finds common CLI installs even when
+            launched from Finder. Look for “In use” to confirm the selected provider is ready.
           </p>
         </div>
 
@@ -1159,10 +1180,11 @@ function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
         <>
           <h2>Provider connections</h2>
           <p>
-            LM Studio and Ollama requests go to the local server URL you configure. Codex and
-            Claude connections run through their locally installed CLIs. BYOK requests are sent
-            directly from the desktop app to your configured endpoint; Haired does not operate an
-            AI proxy or receive your provider key.
+            LM Studio and Ollama requests go to the local server URL you configure. Codex, Claude
+            Code, and Antigravity (ACP) connections run through their locally installed CLIs, with
+            optional isolated Google account profiles stored locally in Haired’s app data folder.
+            BYOK requests are sent directly from the desktop app to your configured endpoint;
+            Haired does not operate an AI proxy or receive your provider key.
           </p>
           <h2>Chrome and Edge tab capture</h2>
           <p>
